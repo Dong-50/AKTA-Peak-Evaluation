@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use AKTA Peak Evaluation, please cite this software."
+title: "AKTA Peak Evaluation"
+type: software
+version: "1.0"
+repository-code: "https://github.com/Dong-50/AKTA-Peak-Evaluation"
+authors:
+  - family-names: Liu
+    given-names: Yidong
+    orcid: "https://orcid.org/0009-0001-4400-7306"
+  - family-names: Li
+    given-names: Jiachen
+    orcid: "https://orcid.org/0009-0005-4611-1587"

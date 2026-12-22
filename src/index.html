@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AKTA Peak Evaluation</title><link rel="icon" href="assets/akta-evaluation.png"><link rel="stylesheet" href="style.css"></head>
+<body class="ref">
+<header><img src="assets/akta-evaluation.png" width="35" height="35" alt=""><strong>AKTA Peak Evaluation</strong><i id="title" class="factory">Peak Evaluation</i><a class="factory" id="project78" href="https://github.com/Dong-50/AKTA-Peak-Evaluation" target="_blank" rel="noopener noreferrer" translate="no" draggable="false">GitHub</a><span class="spacer"></span><button data-do="open" class="primary">打开结果</button><input type="file" id="file" accept=".zip,.res,.result,.csv,.txt,.tsv,.uwork" multiple hidden></header>
+<nav id="tabs"></nav>
+<section id="ribbon"></section>
+<div id="docs"></div>
+<main>
+<div id="plot"><canvas id="graph"></canvas><div id="tip" hidden></div><div id="busy" hidden>正在计算…</div></div>
+<div id="paneRight78" class="split78" role="separator" tabindex="0" aria-label="Curve Selection" aria-orientation="vertical" aria-controls="curvesPanel78"></div>
+<div id="paneBottom78" class="split78" role="separator" tabindex="0" aria-label="Peak Table" aria-orientation="horizontal" aria-controls="table"></div>
+<aside id="curvesPanel78"><h3>Curve Selection</h3><div id="channels"></div><div id="info"></div>
+ <div id="compareSplit78" class="split78" tabindex="0" role="separator" aria-label="Curve Selection and Results" aria-controls="channels compareRows78" aria-orientation="horizontal"></div>
+ <div id="compareTitle78">Results</div><div id="compareRows78"></div></aside>
+<section id="table"><div id="thead"></div><div id="rows"></div></section>
+</main>
+<footer><span id="msg" role="status">就绪</span><span class="spacer"></span><span id="coords"></span><span id="engine">AKTA Peak Evaluation</span></footer>
+<dialog id="dialog"><div id="dialogTop"><h2></h2><span class="spacer"></span><button data-do="dismiss">关闭 ×</button></div><article></article></dialog>
+<dialog id="batch78" aria-labelledby="batchTitle78">
+ <div class="figHeader78"><h2 id="batchTitle78">Batch Export</h2><button id="batchClose78" aria-label="Close">×</button></div>
+ <div class="batchBody78">
+  <div class="batchLine78"><label for="batchRatio78">Presentation</label><select id="batchRatio78" autofocus></select></div>
+  <div class="batchLine78"><label for="batchMode78">Export as</label><select id="batchMode78"><option value="separate">Separate images</option><option value="combined">Combined image</option></select></div>
+  <div id="batchInfo78" role="status"></div>
+  <progress id="batchProgress78" hidden></progress>
+  <div id="batchErrors78" role="alert" hidden></div>
+ </div>
+ <div class="batchActions78"><button id="batchCancel78">Cancel</button><button id="batchStart78">Choose Folder…</button></div>
+</dialog>
+<dialog id="figure78" aria-label="XY Graph">
+ <div class="figHeader78"><h2>XY Graph</h2>
+   <div id="figZoomTools78" role="group" aria-label="Canvas zoom">
+    <button id="figZoomOut78" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+    <output id="figZoomValue78">100%</output>
+    <button id="figZoomIn78" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+    <button id="figZoomReset78" type="button" aria-label="Reset View" title="Fit all visible content">
+     <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 7V3h4m4 0h4v4m0 4v4h-4m-4 0H3v-4"/><rect x="6.5" y="6.5" width="5" height="5" rx=".6"/></svg>
+     <span>Reset View</span>
+    </button>
+   </div>
+   <div id="figLabelTools78" role="group" aria-label="Peak labels">
+    <button type="button" id="figLabelAdd78" aria-pressed="false" title="Drag a box around a peak to label its X value">
+     <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 2H2v4m12-4h4v4M2 14v4h4m12-4v4h-4M4 14h2c2 0 2.2-9 4-9s2 9 4 9h2"/></svg>
+     <span>Label Peak</span>
+    </button>
+    <label for="figLabelSize78">Size (pt)</label>
+    <input id="figLabelSize78" type="number" min="6" max="24" step="0.5" value="10" aria-label="Peak label size (pt)">
+    <input id="figLabelColor78" type="color" value="#000000" aria-label="Peak label color" title="Peak label color">
+    <label class="figLeader78"><input id="figLabelLeader78" type="checkbox"><span>Leader line</span></label>
+    <button type="button" id="figLabelDelete78" aria-label="Remove label" title="Remove label" disabled>
+     <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M7 5V2h6v3M5 5l1 13h8l1-13M8.5 8v7m3-7v7"/></svg>
+    </button>
+   </div>
+   <button id="figClose78" autofocus aria-label="Close" title="Close">×</button></div>
+ <div class="figBody78">
+  <div class="figChart78"><div class="figStage78"><canvas id="figPreview78" tabindex="0" width="1296" height="864" aria-label="XY graph preview"></canvas>
+    <canvas id="figLabelLayer78" width="1296" height="864" aria-hidden="true"></canvas></div>
+   <span id="figLabelNote78" role="status" hidden>No peak tip in this box.</span>
+   <span id="figMessage78" role="status" hidden></span></div>
+  <div class="figSettings78">
+   <div class="figSource78"><i></i><select id="figCurve78" aria-label="UV curve"></select>
+    <label for="figLine78">Line (pt)</label><input id="figLine78" type="number" min="0.25" max="10" step="0.25" value="1.75" title="Curve thickness (pt)">
+   </div>
+   <div id="figLegend78">
+    <div class="figLegendTop78">
+    <label class="figLegendHeader78"><input id="figLegendShow78" type="checkbox" checked><span id="figLegendTitle78">Show legend</span></label>
+    <label id="figLegendSizeBox78"><span>Size (pt)</span><input type="number" min="6" max="32" step="0.5" id="figLegendSize78" aria-label="Legend size (pt)"></label>
+    </div>
+    <div id="figLegendList78"></div>
+   </div>
+   <div class="figSection78"><strong>Axes</strong><span class="spacer"></span><button id="figAuto78" title="Fit the Y range to the selected UV curve">Auto Y</button><button id="figUse78" title="Use the current chart ranges">Use Axes</button></div>
+   <div class="figLimits78">
+    <span></span><span>Min</span><span>Max</span><select id="figMode78" aria-label="Tick spacing" title="Step 设置刻度间隔，Divisions 设置等分数"><option value="step">Step</option><option value="divs">Divisions</option></select>
+    <b>X</b><input id="figXL78" aria-label="X minimum"><input id="figXR78" aria-label="X maximum"><input id="figXS78" placeholder="Auto" aria-label="X tick interval">
+    <b>Y</b><input id="figYB78" aria-label="Y minimum"><input id="figYT78" aria-label="Y maximum"><input id="figYS78" placeholder="Auto" aria-label="Y tick interval">
+   </div>
+   <div id="figFonts78">
+    <strong>Labels</strong><span>Title (pt)</span><span>Ticks (pt)</span>
+    <label for="figXT78">X</label><input id="figXT78" aria-label="X title" maxlength="72">
+    <input id="figXTitleSize78" aria-label="X title size (pt)" type="number" min="6" max="24" step="0.5" value="16">
+    <input id="figXTickSize78" aria-label="X tick label size (pt)" type="number" min="6" max="22" step="0.5" value="13.5">
+    <label for="figYL78">Y</label><input id="figYL78" aria-label="Y title" maxlength="72">
+    <input id="figYTitleSize78" aria-label="Y title size (pt)" type="number" min="6" max="24" step="0.5" value="16">
+    <input id="figYTickSize78" aria-label="Y tick label size (pt)" type="number" min="6" max="22" step="0.5" value="13.5">
+   </div>
+   <div class="figExport78">
+    <select id="figFormat78" aria-label="Image format"><option value="png">PNG · 600 dpi</option><option value="svg">SVG · Vector</option></select>
+    <button id="figSave78" disabled>Save</button>
+   </div>
+  </div>
+ </div>
+</dialog>
+<script src="app.js"></script>
+</body></html>
+
+
+
