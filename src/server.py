@@ -1,5 +1,6 @@
 """Local loopback workspace for offline chromatograms. Nothing is uploaded to a remote host."""
 from pathlib import Path
+import hashlib
 import sys,os,math,threading,subprocess,time,urllib.parse as url,json,csv,secrets,gzip
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer as BaseLoopbackServer
 from collections import OrderedDict
@@ -7,7 +8,7 @@ os.environ.setdefault('OPENBLAS_NUM_THREADS','1')
 import numpy as np
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from app import reader, native
+from app import reader, native, compact78
 from app.catalog78 import date_parts
 import orjson
 from tools.math import bridge
@@ -35,6 +36,27 @@ def columns(d,c,key):
             numeric_inputs[handle]=pair
             while len(numeric_inputs)>3:numeric_inputs.popitem(last=False)
     return pair
+def volume_columns(d,c):
+    # Bounded by both channel count and point count. Cache entries are removed
+    # when their open document closes. Never cache an unregistered document.
+    from app.autobase78 import grid_for
+    handle=(d.get('id'),id(c),'uniform-volume')
+    with lock:
+        live=opened.get(handle[0]) is d
+        if live and handle in numeric_inputs:
+            numeric_inputs.move_to_end(handle)
+            return numeric_inputs[handle]
+    x,y=grid_for(d,c)
+    if not live or len(x)>250000:
+        return x,y
+    pair=SignalColumns((np.asarray(x,dtype='d'),np.asarray(y,dtype='d')))
+    for v in pair:v.setflags(write=False)
+    with lock:
+        if opened.get(handle[0]) is d:
+            numeric_inputs[handle]=pair
+            while len(numeric_inputs)>3:numeric_inputs.popitem(last=False)
+    return pair
+
 def forget(doc_id):
     opened.pop(doc_id,None)
     for k in list(numeric_inputs):
@@ -97,8 +119,10 @@ def copy_dpi_pair():
     return dpi,dpi
 
 def load(data,name,*,compact=False):
+    from app.autobase78 import attach
+    if compact78.is_packed(data):return attach(compact78.unpack(data,compact=compact))
     if data.startswith(b'PK'):
-        d=native.parse(data,name)
+        d=native.parse(data,name,compact=compact)
         from tools.math.skim import table_ratio
         from tools.math.native_grid import replay
         for i,t in enumerate(d['peakTables']):
@@ -116,7 +140,7 @@ def load(data,name,*,compact=False):
                     t['pointGrid78']=bridge.measurement_grid(net,x[a]+float(np.float32(t['offset'])),x[1]-x[0])
                 except (ArithmeticError,ValueError,KeyError,IndexError,TypeError):
                     pass  # Unresolved grids must not prevent viewing stored peaks.
-        return d
+        return attach(d)
     from app import res
     if data.startswith(res.MAGIC) or name.lower().endswith('.res'):return res.parse(data,name)
     return reader.parse(data,name,compact=compact)
@@ -147,7 +171,7 @@ def _compute(d,q):
         q.update(mode='morph',width=10)
     if q.get('redetect') is not None:
         from tools.math.auto import redetect
-        return redetect(d,int(q['redetect']),desktop=True,first_fraction=q.get('firstFraction78'))
+        return redetect(d,int(q['redetect']),desktop=True,first_fraction=q.get('firstFraction78'),auto_snap=q.get('autoSnap78') is True)
     if q.get('replay') is not None:
         from tools.math.native_grid import replay
         return replay(d,int(q['replay']),point_grid=True)
@@ -174,8 +198,8 @@ def _compute(d,q):
     elif key=='x' and c.get('timeOnly'):
         raise ValueError('纯时间曲线请选择 min。')
     elif key=='x' and d['format'] in ('unicorn-result','peds-result') and c.get('axis')=='Time':
-        from tools.math.native_grid import grid_for
-        x,y=grid_for(d,c)
+        source=volume_columns(d,c)
+        x,y=source
         grid='volume'
     def near(t):
         i=bisect_left(x,t)
@@ -186,9 +210,16 @@ def _compute(d,q):
     f=d['curves'][fi] if fi>=0 else None
     if f and (f['kind']!='event' or f['role']!='fraction' or not same_axis(f)):
         raise ValueError('请选择同一色谱、同一横轴的分管通道。')
+    if f and key=='x' and (d.get('autoBaseline78') or {}).get('source')==q['channel']:
+        from app.autobase78 import projected
+        f=projected(c,f)
     fr=list(zip(f[key],f['y'])) if f else []
-    opts={k:q.get(k) for k in ('top','mode','width','snap','path_mm','extinction','ranges','negative','edit','skim','segments','normalize_mm')}
+    # A zero-width duplicate Waste boundary is not a second physical tube.
+    if fr:
+        fr=[v for i,v in enumerate(fr) if not (i and v==fr[i-1] and str(v[1]).strip().casefold()=='waste')]
+    opts={k:q.get(k) for k in ('top','mode','width','snap','path_mm','extinction','ranges','negative','edit','skim','segments')}
     if opts['ranges'] is None:
+        opts['auto_snap']=q.get('autoSnap78') is True
         opts['preference']=bridge.desktop_preference(unit,q.get('firstFraction78'))
         opts['compact_uv']=c.get('role')=='uv' and c['unit'].lower()=='mau'
     if 'asymmetryLevel' in q:opts['asymmetry_level']=q['asymmetryLevel']
@@ -217,24 +248,24 @@ def _compute(d,q):
         if key=='t' and d['format'] in ('unicorn-result','peds-result'):
             cx,cy=time_grid(z)
         elif key=='x' and d['format'] in ('unicorn-result','peds-result') and z.get('axis')=='Time':
-            from tools.math.native_grid import grid_for
-            cx,cy=grid_for(d,z)
+            conductivity=volume_columns(d,z)
+            cx,cy=conductivity
         packed=getattr(conductivity,'conductivity',None)
         if packed is None:
             packed=bridge.conductivity_columns(cx,cy)
             if isinstance(conductivity,SignalColumns):conductivity.conductivity=packed
         if packed is not None:
             opts['conductivity']=packed
-    if grid=='time' or q.get('normalize_mm') is not None or d['format'] in ('unicorn-result','peds-result'):
+    if grid=='time' or d['format'] in ('unicorn-result','peds-result'):
         opts['point_window']=(0,None,0.)
     if isinstance(source,SignalColumns):
         opts['_source']=source
-        opts['_packed']=isinstance(c[key],reader.array)
+        opts['_packed']=d['format']=='csv' and isinstance(c[key],reader.array)
     res=analyze(x,y,reuse_id=q.get('baseId',''),skim_state=q.get('skimState78'),start=near(q['start']),end=near(q['end']),fractions=fr,
                 unit='mL' if unit.lower()=='ml' else 'min',**opts)
     res['meta'].update(grid=grid,conductivity='conductivity' in opts)
     w=d.get('grid')
-    if (w and 'baseline' in res and not q.get('normalize_mm') and q['channel']==d['uvIndex'] and q['mode']=='morph' and
+    if (w and 'baseline' in res and q['channel']==d['uvIndex'] and q['mode']=='morph' and
         res['meta']['firstIndex']==w['first'] and res['meta']['count']==w['count']):
         err=[abs(float(a[1])-b) for a,b in zip(res['baseline'],d['curves'][d['baselineIndex']]['y'])]
         res['meta']['baselineError']=dict(maxAbs=max(err),rmse=math.sqrt(sum(x*x for x in err)/len(err)),n=len(err))
@@ -287,7 +318,44 @@ class Server(BaseHTTPRequestHandler):
             count+=len(data)
             slices.append(data)
             return [start//8,len(data)//8]
-        if obj.get('format')=='csv' and 'curves' in obj:
+        # v2 clients accept full resolution native x/y/time columns. Equal
+        # axes share transport bytes, not editable arrays in the client.
+        native_wire=self.headers.get('X-Peak-Native')=='1'
+        if native_wire and obj.get('format')=='unicorn-result' and 'curves' in obj:
+            curves=[]
+            axes={}
+            def vector(v,axis):
+                if v is None:return None
+                a=np.ascontiguousarray(v,dtype='<f8')
+                if not np.isfinite(a).all():raise ValueError('Non-finite curve')
+                if axis:
+                    key=(len(a),a[0],a[-1])
+                    if key in axes:
+                        old,desc=axes[key]
+                        if np.array_equal(old.view('u8'),a.view('u8')):return desc
+                    desc=append(a)
+                    axes[key]=(a,desc)
+                    return desc
+                return append(a)
+            for idx,c in enumerate(obj['curves']):
+                if c['kind']!='signal':
+                    curves.append(c)
+                    continue
+                curves.append({k:v for k,v in c.items() if k not in ('x','y','t')})
+                offsets.append([idx,vector(c['x'],True),vector(c['y'],False),vector(c.get('t'),True)])
+            if not offsets:return False
+            meta=dict(obj,curves=curves)
+        elif native_wire and 'series' in obj:
+            series={}
+            for idx,c in obj['series'].items():
+                if 'step' not in c:
+                    series[str(idx)]=c
+                    continue
+                series[str(idx)]=dict(start=c['start'],step=c['step'])
+                offsets.append([idx,None,append(np.asarray(c['y'],dtype='<f8'))])
+            if not offsets:return False
+            meta=dict(obj,series=series)
+        elif obj.get('format')=='csv' and 'curves' in obj:
             if not any(c['kind']=='signal' and len(c['x'])>=4096 for c in obj['curves']):
                 return False
             curves=[]
@@ -326,7 +394,13 @@ class Server(BaseHTTPRequestHandler):
         return True
     def out(self,x,code=200):
         if code==200 and isinstance(x,dict) and self.headers.get('X-Peak-Columns')=='1' and self.send_columns(x):return
-        if orjson and isinstance(x,dict) and x.get('format')=='csv' and 'curves' in x:
+        if isinstance(x,dict) and x.get('format')=='unicorn-result' and 'curves' in x:
+            # Older clients still receive exact double values as JSON.
+            def plain(v):
+                if isinstance(v,reader.array):return v.tolist()
+                raise TypeError
+            payload=orjson.dumps(x,default=plain)
+        elif orjson and isinstance(x,dict) and x.get('format')=='csv' and 'curves' in x:
             def numeric(v):
                 if isinstance(v,reader.array):return np.frombuffer(v,dtype=np.float64)
                 raise TypeError
@@ -363,6 +437,13 @@ class Server(BaseHTTPRequestHandler):
             n=int(self.headers.get('Content-Length',0))
             if n<0 or n>limit:raise ValueError('单次输入上限 96 MiB。')
             data=self.rfile.read(n)
+            if op=='xlsx78':
+                from app import sheet78
+                return self.reply('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',sheet78.workbook(data))
+            if op=='viewSave78':
+                return self.out(save_view(json.loads(data)))
+            if op=='viewGet78':
+                return self.out({} if view_only else library.view(json.loads(data)['id']))
             if view_only:
                 if op=='libraryInfo78':
                     return self.out({'viewOnly':True,'language':view_language(),'items':[]})
@@ -383,11 +464,34 @@ class Server(BaseHTTPRequestHandler):
                     result=library.relocate(data.decode('utf-8'))
                     recent_import.clear()
                 return self.out({'action':result.get('action','')})
-            if op=='libraryPut78':
+            if op=='libraryEdit78':
+                payload=json.loads(data)
+                ids=payload.get('ids')
+                action=payload.get('action')
+                if (not isinstance(ids,list) or not ids or not all(isinstance(k,str) for k in ids)
+                        or action not in ('copy','move','rename','trash','restore','purge','favorite')):
+                    raise ValueError('Invalid library entry.')
+                with library_lock:
+                    external=None
+                    with lock:
+                        if set(ids).intersection(d.get('_item78') for d in opened.values()):
+                            raise ValueError('Close the result first.')
+                        result=library.manage(action,ids,name=payload.get('name',''),
+                                              destination=payload.get('destination'),external=external,
+                                              favorite=payload.get('favorite'),date_reader=date_parts)
+                    if action=='purge':
+                        for key in ids:
+                            recent_import.pop(key,None)
+                return self.out(result)
+            if op in ('libraryPut78','libraryMatch78'):
                 meta=json.loads(url.unquote(self.headers['X-File']))
+                source=hashlib.sha256(data).hexdigest()
+                match=library.find_import(meta,source)
+                if match or op=='libraryMatch78':
+                    return self.out(match or {})
                 doc=load(data,meta['name'],compact=True)
                 with library_lock:
-                    entry=library.put(meta,data)
+                    entry=library.put(meta,compact78.pack(doc),source=source)
                     if self.headers.get('X-Prime')=='yes':
                         remember_import(entry['id'],doc)
                 return self.out(entry)
@@ -408,11 +512,16 @@ class Server(BaseHTTPRequestHandler):
                 name=url.unquote(self.headers['X-File'])
                 if not data.startswith(b'PK') and not name.lower().endswith(('.res','.result')):
                     return self.out(_preview_data(data,name,lambda:False))
-                d=load(data,name)
+                # Previews need the original full-resolution UV, never an integration.
+                d=native.parse(data,name,compact=True) if data.startswith(b'PK') else load(data,name,compact=True)
                 i=d['uvIndex']
                 return self.out(_uv_thumbnail(d['curves'][i]) if i>=0 else {'status':'no_uv'})
             if op in ('open','libraryOpen78'):
-                d=imported(json.loads(data),True) if op=='libraryOpen78' else load(data,url.unquote(self.headers['X-File']),compact=True)
+                if op=='libraryOpen78':
+                    params=json.loads(data)
+                    d=imported(params,True)
+                    attach_view(d,params['id'])
+                else:d=load(data,url.unquote(self.headers['X-File']),compact=True)
                 if d['format']=='csv' and d['baselineIndex']>=0:
                     from tools.check_grid import window
                     try:d['grid']=window(d)
@@ -425,6 +534,22 @@ class Server(BaseHTTPRequestHandler):
                     opened[d['id']]=d
                 return self.out(d)
             q=json.loads(data or b'{}')
+            if op=='chartSeries78':
+                from app.autobase78 import displayed
+                with lock:d=opened.get(q['id'])
+                if not d:raise ValueError('Result is not open.')
+                return self.out({'series':displayed(d,q['channel'],q['indices'])})
+            if op=='evaluationCsv78':
+                from app import autobase78
+                import base64
+                with lock:d=opened.get(q['id'])
+                if not d or not d.get('autoBaseline78'):
+                    raise ValueError('No automatic baseline for the current result.')
+                data=autobase78.export(d)
+                autobase78.verify(d,data)
+                if self.headers.get('Accept')=='text/csv':
+                    return self.reply('text/csv; charset=utf-16le',data)
+                return self.out({'csv':base64.b64encode(data).decode('ascii')})
             if op=='column78':
                 from app import column78
                 return self.out(column78.calculate(q))
@@ -434,10 +559,6 @@ class Server(BaseHTTPRequestHandler):
             if op=='calc':
                 with lock:d=opened.get(q['id'])
                 if d is None:raise ValueError('此结果不在当前会话中，请重新打开。')
-                q.pop('normalize_mm',None)
-                if q.get('norm78'):
-                    from app import normalize78
-                    d,q=normalize78.calc(d,q)
                 return self.out(compute(d,q))
             if op not in ('close','stop','ping'):return self.send_error(404)
             if op=='close':
@@ -465,11 +586,46 @@ def imported(q, consume=False):
     key = q['id']
     with library_lock:
         if key in recent_import:
-            return recent_import.pop(key) if consume else recent_import[key]
-        doc = load(library.read(key), q['name'],compact=True)
-        if not consume:
+            if not consume:return recent_import[key]
+            doc=recent_import.pop(key)
+        else:
+            raw=library.read(key)
+            if consume:return load(raw,q['name'],compact=True)
+            doc=compact78.unpack(raw,compact=True) if compact78.is_packed(raw) else load(raw,q['name'],compact=True)
             remember_import(key,doc)
-        return doc
+            return doc
+    from app.autobase78 import attach
+    return attach(doc)
+
+def save_view(q):
+    if view_only:
+        raise ValueError("View only.")
+    key = q['id']
+    with lock:
+        doc = opened.get(q.get('doc'))
+        if not doc:
+            raise ValueError('Reopen the result.')
+        group = key.startswith('compare:')
+        if group:
+            live = {v.get('_item78') for v in opened.values()}
+            if not set(key[8:].split(',')).issubset(live):
+                raise ValueError('Reopen the comparison.')
+        elif key != doc.get('_item78'):
+            raise ValueError('Reopen the result.')
+        source = ''
+        saved = library.save_view(key,q,source,None if group else doc.get('_view78',''))
+        if not group:
+            doc['_view78']=saved['revision']
+        return saved
+
+def attach_view(doc, key, source=''):
+    view, revision = library._view(key,source)
+    old = doc.get('layout78') or {}
+    if view:
+        doc['layout78'] = view if 'state' in view or source and 'notice' in view else {**old, **view}
+        doc['alias78'] = view.get('alias78','')
+    doc['_item78'] = key
+    doc['_view78'] = revision
 
 def main():
     server=ThreadingHTTPServer(('127.0.0.1',0),Server)

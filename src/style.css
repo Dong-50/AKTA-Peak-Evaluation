@@ -39,10 +39,9 @@ body.ref{--green:#00886f;--line:#d1d1d1;background:#e8e8e8;color:#18181b;font:11
 .ref .group button.tool{padding:2px 2px 0;gap:2px;max-height:66px;height:66px;width:62px;align-items:center;justify-content:flex-start;line-height:13px;display:flex;flex-direction:column}
 .ref .group button.tool img{width:32px;height:32px;display:block}
 .ref .group button.tool span{white-space:normal;text-align:center;max-width:62px;line-height:13px}
-.ref #ribbon.chartview .group:has(>[data-do=dragSnap78],#top,>[data-do=reset]){justify-content:center}
+.ref #ribbon.chartview .group:has(>[data-do=dragSnap78],#top){justify-content:center}
 .ref #ribbon.chartview .group:has(>[data-do=dragSnap78]){min-width:64px}
 .ref #ribbon.chartview .group:has(#top){min-width:66px}
-.ref #ribbon.chartview .group:has(>[data-do=reset]){min-width:86px}
 .ref .group .value{width:60px;display:flex;flex-direction:column;gap:5px;margin:1px 0 0;align-items:start}
 .ref .group .value input{width:60px;height:20px;padding:1px 3px;border:1px solid #8b8b8d;border-radius:0}
 .ref #top{text-align:right;padding:0}.ref #top::-webkit-inner-spin-button{opacity:0;width:17px;flex:0 0 17px;margin:0 0 0 3px}
@@ -51,11 +50,6 @@ body.ref{--green:#00886f;--line:#d1d1d1;background:#e8e8e8;color:#18181b;font:11
 .ref .integer78 i:last-child{top:10px;border-bottom:0}
 .ref .integer78 i svg{display:block;width:7px;height:4px;stroke:none;fill:#000;shape-rendering:crispEdges}
 .ref .group .pair{justify-content:flex-start;gap:2px;font-size:11px}
-.ref .path78{display:grid;grid-template-columns:auto 60px;gap:3px 5px;align-items:center;justify-items:start;font:12px "Segoe UI",sans-serif;white-space:nowrap}
-.ref #pathmm{width:60px;height:22px;padding:0 3px;border-radius:0;border:1px solid #747476;font:12px "Segoe UI",sans-serif}
-.ref #pathmm[aria-invalid=true]{border-color:#af2430}
-.ref [data-do=pathall]{justify-self:center;display:flex;align-items:center;justify-content:center;width:32px;height:32px;min-width:32px;padding:0}
-.ref [data-do=pathall] img{width:32px;height:32px}
 .ref .group .pair input,.ref .group .pair select{font:11px "Segoe UI";height:20px;padding:0 3px;border:1px solid #747476}
 .ref .group .pair input[type=number],.ref .group .pair select{width:130px}
 .ref input[type=checkbox]{height:14px;width:14px;margin:2px 4px}
@@ -64,19 +58,7 @@ body.ref{--green:#00886f;--line:#d1d1d1;background:#e8e8e8;color:#18181b;font:11
 .ref .group .pair .tiny{height:20px;width:22px;padding:2px}
 .ref .group .pair .tiny img{height:16px;width:16px}
 .ref .axes .axisField{display:inline-flex}
-.ref .axes .group .pair .axisField input{width:130px;text-align:right;color:#18181b;background:#fff;border-radius:0}
-.ref .axes .group .pair .axisField input:focus{border-color:#3485bd;outline:0}
-.ref .axes .group .pair .axisField input[aria-invalid=true]{border-color:#ce1b1b;outline:1px solid #ce1b1b}
-.ref .axes .group .pair .axisField input:disabled{background:#e8e8e8;color:#747476}
 .ref .axes .group{padding-inline:14px;gap:5px}
-.ref .axes .group button.tool{width:46px}
-.ref .axes .group:nth-child(3) button.tool{width:65px}
-.ref .axes .group .pair{gap:2px}
-.ref .axes .group .pair .mult{display:grid;grid-template-columns:17px 100px auto;gap:4px}
-.ref .axes .group .pair .mult input{margin:0;width:14px;height:14px;accent-color:#469cd8}
-.ref .axes .group .pair .mult:has(#firstFraction78){grid-template-columns:17px auto;white-space:nowrap}
-.ref .axes .group .pair #injN{width:50px}
-.ref .axes .group .pair select:disabled{background:#e8e8e8;color:#747476}
 .ref .chartview .group .pair #legpos{width:100px}
 .ref .chartview .group .pair button{height:24px;width:80px;border:1px solid #747476}
 .ref .chartview .group .pair button.on{border-color:#00755f}
@@ -87,7 +69,6 @@ body.ref{--green:#00886f;--line:#d1d1d1;background:#e8e8e8;color:#18181b;font:11
  .ref #ribbon.chartview button.tool{width:51px}
  .ref #ribbon.chartview button.tool[data-do=presentation]{width:64px}
  .ref #ribbon.chartview .group:has(>[data-do=setMarks]){min-width:75px;justify-content:center}
- .ref #ribbon.chartview .group:has(>[data-do=runrecord]){min-width:84px;justify-content:center}
  .ref #ribbon.chartview #legpos{width:82px}
 }
 @media(max-width:1079px){
@@ -100,7 +81,7 @@ body.ref{--green:#00886f;--line:#d1d1d1;background:#e8e8e8;color:#18181b;font:11
 .ref main{
  --gap78:11px;--minPlotWidth78:410px;--minPlotHeight78:178px;
  padding:16px 14px 18px;gap:var(--gap78);
- grid-template-columns:minmax(0,1fr) clamp(158px,var(--right78,197px),100% - var(--gap78) - var(--minPlotWidth78));
+ grid-template-columns:minmax(0,1fr) clamp(184px,var(--right78,clamp(218px,18vw,254px)),100% - var(--gap78) - var(--minPlotWidth78));
  grid-template-rows:minmax(0,1fr) clamp(48px,var(--bottom78,min(var(--th,145px),36vh)),100% - var(--gap78) - var(--minPlotHeight78))
 }
 .ref main:has(#plot[data-chrom78]){--minPlotHeight78:206px}
@@ -171,9 +152,6 @@ body.ref{--green:#00886f;--line:#d1d1d1;background:#e8e8e8;color:#18181b;font:11
 .ref #channels .compareSignal78 i{flex:none;width:12px;height:12px;border-radius:50%;background:#e0e1e3}
 .ref #channels .compareSignal78[aria-pressed=true] i{background:conic-gradient(#326fa8,#257662,#b0762a,#b34a61,#745397,#326fa8)}
 .ref #channels .compareSignal78[aria-pressed=true]{font-family:"Segoe UI Semibold",sans-serif}
-.ref #compareSplit78{height:11px;flex:none;cursor:row-resize;margin:0 -7px;background:#e9e9e9}
-.ref #compareSplit78:is(:hover,.moving78,:focus-visible){background:#d1e5e1}
-.ref #compareSplit78::before{height:2px;width:34px}
 .ref #compareTitle78{font:17px/36px "Segoe UI Semibold",sans-serif;flex:none;margin-left:6px}
 .ref #compareRows78{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}
 .ref #ribbon.resultsbar .group:first-child{width:114px;gap:1px}
@@ -184,10 +162,8 @@ body.ref{--green:#00886f;--line:#d1d1d1;background:#e8e8e8;color:#18181b;font:11
 .ref #results78 .resrow.pinned78{cursor:default;background:#eff3f3;color:#495353}
 .ref #results78 .resrow.pinned78 input{opacity:.85}
 .ref #ribbon.resultsbar [data-do=localOpen78]{width:74px;white-space:nowrap}
-.ref #ribbon.chartview :is([data-do=runrecord],[data-do=scouting78],[data-do=phases],[data-do=setMarks]):disabled,
-.ref #ribbon.chartview .group:has(>[data-do=runrecord]:disabled),
-.ref #ribbon.chartview .group:has(>[data-do=setMarks]):not(:has(>button:enabled)),
-.ref #ribbon.axes .group:has(>[data-do=normalize]:disabled){display:none}
+.ref #ribbon.chartview :is([data-do=scouting78],[data-do=phases],[data-do=setMarks]):disabled,
+.ref #ribbon.chartview .group:has(>[data-do=setMarks]):not(:has(>button:enabled)){display:none}
 .ref #ribbon.resultsbar .group:has(>[data-do=localOpen78]){width:88px}
 .ref #results78 .resgrid.compact78{min-width:0}
 .ref #results78 .compact78 :is(.resrow,.reshead){grid-template-columns:32px 28px minmax(0,1fr)}
@@ -230,8 +206,9 @@ body.ref{--green:#00886f;--line:#d1d1d1;background:#e8e8e8;color:#18181b;font:11
 #preview78 canvas{width:100%;height:auto}
 #results78 #preview78 h3{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;user-select:text}
 #preview78 .relative78{overflow-wrap:anywhere;user-select:text}
-.csvGrid78 .resrow.duplicate78{height:42px}
-.csvGrid78 .resrow small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#51575d;font:11px/15px "Segoe UI","Microsoft YaHei",sans-serif}
+.csvGrid78 .resrow.duplicate78>span:nth-child(3){display:flex;align-items:center;gap:10px}
+.csvGrid78 .resrow.duplicate78>span>bdi,.csvGrid78 .resrow small{overflow:hidden;text-overflow:ellipsis}
+.csvGrid78 .resrow small{flex:none;max-width:38%;margin-left:auto;direction:rtl;font-size:11.5px;color:#536779}
 .csvGrid78 .resrow span:nth-child(3){line-height:18px}
 
 .tiling #graph{visibility:hidden}#tile78{position:absolute;inset:0;display:grid;overflow:auto;align-content:start;gap:4px;background:#e8e8e8}#tile78 canvas{height:auto;width:100%}
@@ -253,8 +230,7 @@ body.ref{--green:#00886f;--line:#d1d1d1;background:#e8e8e8;color:#18181b;font:11
 /* Preserve a single line of tools around the common 900 px layout. */
 @media(max-width:965px){
  .ref #ribbon.chartview .group:has(>[data-do=dragSnap78]){min-width:54px}
- .ref #ribbon.chartview .group:has(>[data-do=reset]){min-width:78px}
- .ref #ribbon.chartview button.tool:is([data-do=full],[data-do=clear],[data-do=copy]){width:40px}
+ .ref #ribbon.chartview button.tool:is([data-do=pan78],[data-do=copy]){width:40px}
 }
 @media(max-width:935px){
  .ref #ribbon #uvColors78{width:109px;gap:2px}
@@ -404,12 +380,6 @@ body:not(.ref) #column78, main:not(:has(#rows .peaks78)) #column78,
 #context78.curveMenu78.swatches78 button:is(.active,:hover,:focus-visible){background:#d9edea;border-color:#d9edea}
 #context78.curveMenu78.swatches78 button:active{background:#abd5d0;border-color:#abd5d0}
 #context78.curveMenu78.swatches78 button svg{width:90px;height:15px;pointer-events:none}
-#context78 .copyRoot78{position:relative}
-#context78 .copyRoot78>button{padding-left:29px;justify-content:space-between}
-#context78 .copyRoot78 [role=menu]{display:none;position:absolute;left:100%;top:-3px;background:#fff;border:1px solid #bababb;padding:3px;min-width:150px;box-shadow:1px 2px 5px #0003}
-#context78.reverse78 .copyRoot78 [role=menu]{right:100%;left:auto}
-#context78 .copyRoot78:is(:hover,:focus-within) [role=menu]{display:block}
-#context78 .copyRoot78:hover>button,#context78 .copyRoot78 button:enabled:hover{background:#d9edea}
 
 #context78.ratioMenu78{padding:3px;min-width:157px;max-height:calc(100vh - 8px);overflow-y:auto}
 #context78.ratioMenu78 button{font:12px "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;border:0;border-radius:0;gap:7px;padding:2px 6px;height:25px;color:#18181b}
@@ -419,7 +389,7 @@ body:not(.ref) #column78, main:not(:has(#rows .peaks78)) #column78,
 #context78.ratioMenu78 button[aria-checked=true] i{border-color:#00745f;background:#d1e8e3}
 #context78.ratioMenu78 button:is(:hover,:focus-visible){background:#d9edea;outline:none}
 
-/* Matching swatches for the chart ribbon and the independent XY graph. */
+/* Matching swatches for the chart ribbon and the Figure Studio window. */
 .inks78{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));align-content:center;gap:4px}
 .ref #uvColors78{width:148px;margin:0 2px;flex:none}
 .ref #uvColors78 button[data-ink],.ref #figColors78 button[data-ink],#context78 #cmpColors78 button[data-ink],.ref .inks78 label{
@@ -616,9 +586,10 @@ html:lang(zh-CN) .ref #ribbon.resultsbar .group button.tool[data-do=importDir78]
 @media(max-width:850px){.ref #ribbon.resultsbar .group:nth-child(2){width:170px}.ref #ribbon.resultsbar .pair{width:155px}.ref #ribbon.resultsbar .pair input{width:97px}}
 
 .ref #ribbon.resultsbar .group:has(>[data-do=localOpen78]){min-width:79px;padding-left:6px;padding-right:6px}
-.ref #ribbon.resultsbar .group:has(>[data-do=localOpen78]) button.tool{width:57px}
+.ref #ribbon.resultsbar .group:has(>[data-do=localOpen78]) button.tool{width:94px}
 .ref #ribbon.resultsbar .group:has(>[data-do=localOpen78]) button.tool img{width:32px;height:32px}
-.ref #ribbon.resultsbar .group:has(>[data-do=localOpen78]) button.tool span{line-height:16px}
+.ref #ribbon.resultsbar .group:has(>[data-do=localOpen78]) button.tool span{max-width:92px;white-space:nowrap;font-size:12px;line-height:14px}
+.ref #ribbon.resultsbar .group:has(>[data-do=localOpen78]) button.tool small{display:block;color:#106659;font-size:11px;line-height:13px;font-weight:600}
 .ref #ribbon.resultsbar .group:has(>[data-do=localOpen78]) b{white-space:nowrap}
 
 html[lang="zh-CN"] .ref #ribbon button.tool span{text-wrap:balance}
@@ -733,7 +704,7 @@ body.ref{
 .ref #ribbon .group .pair button{font:11.5px/15px var(--ui);border-radius:4px}
 .ref #ribbon .group .pair input:not([type=checkbox],[type=radio],[type=color]),
 .ref #ribbon .group .value input,.ref #ribbon .group .pair select,
-.ref #thead .amountDefaults78 input,.ref #ribbon #pathmm,
+.ref #thead .amountDefaults78 input,
 .ref #figure78 :is(input:not([type=color],[type=checkbox]),select),
 .ref #batch78 select,.ref #import78 input,
 .ref #dialog :is(input:not([type=checkbox],[type=radio],[type=color]),select){
@@ -768,7 +739,6 @@ body.ref{
 }
 .ref #results78 section:nth-child(-n+2) h3{padding-top:9px}
 .ref #results78 .resrow,.ref #results78 .reshead{height:29px;border-color:#e2e8ee;font:12.5px/17px var(--ui)}
-.ref #results78 .resrow.duplicate78{height:44px}
 .ref #results78 .reshead{background:#f3f6f8;border-top:0}
 .ref #results78 .reshead span{border-color:#e3e9ee}
 .ref #results78 .reshead button{height:27px;font:600 12px/17px var(--ui);color:#405466}
@@ -934,3 +904,388 @@ html:lang(en) .ref #ribbon.chartview .group button.tool[data-do=presentation] sp
  #figure78 .figChart78{height:42vh;min-height:245px}
  #figure78 .figSettings78{overflow-y:visible}
 }
+
+.ref #ribbon.resultsbar .group:has(>[data-do=localOpen78]) button.tool{width:92px}
+.ref #ribbon.resultsbar .group:has(>[data-do=localOpen78]) button.tool span{white-space:nowrap;letter-spacing:-.1px}
+#context78.ratioMenu78 button[data-ratio78=custom]{border-top:1px solid #dae1e7;padding-top:4px;height:30px}
+#dialog:has(#ratio78){width:min(356px,94vw)}
+#dialog:has(#ratio78) article{padding:18px 20px}
+#ratio78 .line{display:grid;grid-template-columns:118px minmax(0,1fr);align-items:center;font-size:13px}
+#ratio78 output,#batch78 #batchInfo78{color:#455866;font-size:12px;font-variant-numeric:tabular-nums}
+#ratio78 output{display:block;text-align:right;margin:8px 0 16px}
+#ratio78 .ratioButtons78{display:flex;justify-content:flex-end;gap:8px}
+#ratio78 button{border:1px solid #c8d5df;padding:6px 16px;min-width:85px}
+#ratio78 button[type=submit]{background:#00755f;color:white}
+#ratio78 button:disabled{opacity:.5}
+#ratio78:has(button:disabled) output,#batch78 #batchInfo78.bad{color:#983733}
+#batch78 .ratioFields78,#ratio78 .ratioFields78{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+#batch78 .ratioFields78 input,#ratio78 .ratioFields78 input{width:100%;min-width:0;height:29px;padding:4px 7px;border:1px solid #bcccd9;border-radius:4px;font:13px var(--ui);font-variant-numeric:tabular-nums;text-align:right}
+#batch78 #batchPick78:not([hidden]){padding:9px 10px;display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;background:#f4f7fa;border-radius:4px}
+#batch78 #batchPick78 label{display:flex;align-items:center;gap:5px;white-space:nowrap;margin:0;font-size:12px}
+#batch78 #batchPick78 input{width:14px;height:14px;accent-color:#00755f}
+#batch78 #batchStart78:disabled{opacity:.55}
+#batch78 .batchLine78:not([hidden]){grid-template-columns:118px minmax(0,1fr)}
+.ref #batch78{width:min(402px,94vw)}
+
+.ref #toast.saved78{background:#eef7f5;color:#155348;border-color:#cbe4df}
+
+
+.ref #tabs [data-do=runrecord]{margin-right:9px;border-radius:4px;opacity:.72}
+.ref #tabs [data-do=runrecord]:hover{background:#e7eff2;opacity:1}
+.ref #tabs [data-do=runrecord] img{width:17px;height:17px}
+.ref #ribbon.resultsbar .group button.tool[data-do=localOpen78] span{max-width:100%}
+.ref #ribbon.chartview .group:has(>[data-do=dragSnap78]){min-width:57px}
+.ref #ribbon.chartview .group .value{align-items:center}
+.ref #ribbon.chartview .group button.tool{flex-shrink:0}
+.ref #ribbon.chartview .group:has(>[data-do=setMarks]){min-width:0}
+.ref #ribbon.chartview .group:has(>[data-do=close]){border-right-color:transparent}
+.ref #ribbon.chartview .group:has(>[data-do=close]){padding-right:2px}
+.ref #ribbon.chartview .group:has(>[data-do=scouting78]){gap:5px}
+.ref #ribbon.chartview .group:has(>#uvColors78){padding-inline:8px}
+@media(max-width:1220px){
+ .ref #ribbon.chartview .group{padding-inline:4px;gap:2px}
+ .ref #ribbon.chartview .group button.tool{width:51px}
+ .ref #ribbon.chartview .group button.tool:is([data-do=pan78],[data-do=copy]){width:45px}
+ .ref #ribbon.chartview .group button.tool:is([data-do=scouting78],[data-do=setMarks]){width:59px}
+ .ref #ribbon.chartview .group .pair #legpos{width:73px}
+ .ref #ribbon.chartview .group:has(>#uvColors78){padding-inline:4px}
+ .ref #ribbon.chartview #uvColors78{width:133px;gap:3px}
+}
+@media(max-width:1020px){
+ .ref #ribbon.chartview .group{padding-inline:2px;gap:1px}
+ .ref #ribbon.chartview .group button.tool{width:47px}
+ .ref #ribbon.chartview .group button.tool:is([data-do=pan78]){width:35px}
+ .ref #ribbon.chartview .group:has(>[data-do=dragSnap78]){min-width:51px}
+ .ref #ribbon.chartview .group:has(>[data-do=scouting78]){gap:2px}
+ .ref #ribbon.chartview #uvColors78{width:112px;gap:2px}
+ .ref #ribbon.axes .group{padding-inline:5px;gap:3px}
+}
+@media(max-width:935px){
+ .ref #ribbon.axes .group{padding-inline:3px;gap:2px}
+}
+.ref #results78 .resgrid h4.dayGroup78{padding:0}
+.ref #results78 .dayGroup78 label{display:flex;align-items:center;padding:12px 3px 5px;cursor:pointer;gap:8px;user-select:none}
+.ref #results78 .dayGroup78 label:hover{color:var(--accent)}
+.ref #results78 :is(.dayGroup78,.resrow) input[type=checkbox]{width:14px;height:14px;margin:0 4px;vertical-align:middle;accent-color:var(--accent);cursor:pointer}
+#plot #editTitle78{position:absolute;width:22px;height:22px;padding:3px;color:#627781;border-radius:4px;cursor:pointer}
+#editTitle78 svg{display:block}
+#plot #editTitle78:hover,#plot #editTitle78:focus-visible{color:#006c60;background:#e6f3f1}
+#plot #renameResult78{position:absolute;z-index:2;min-width:0;width:calc(100% - 18px);height:26px;box-sizing:border-box;padding:0 3px;outline:0;background:white;border:1px solid #6ba69f;border-radius:3px;color:#18181b;box-shadow:inset 0 -1px var(--accent);font:17px/24px "Segoe UI Semibold","Microsoft YaHei",sans-serif;user-select:text}
+#plot #renameResult78[aria-invalid=true]{border-color:#bb4141;box-shadow:inset 0 -1px #bb4141}
+#plot #editTitle78[hidden],#plot #renameResult78[hidden],.tiling #editTitle78{display:none}
+.ref #ribbon.chartview .group:has(>[data-do=setMarks]){min-width:78px;justify-content:center}
+@media(max-width:1488px){
+ .ref #ribbon.chartview:has(:is([data-do=setMarks],[data-do=phases],[data-do=scouting78]):enabled){
+  .group{padding-inline:4px;gap:2px}
+  .group button.tool:not([data-do=presentation]){width:54px}
+  .group button.tool:is([data-do=copy],[data-do=pan78]){width:49px}
+  .group button.tool:is([data-do=setMarks],[data-do=scouting78]){width:61px}
+  .group .pair #legpos{width:78px}
+  .group:has(>#uvColors78){padding-inline:4px}
+  #uvColors78{width:137px;gap:3px}
+ }
+}
+@media(max-width:1295px){
+ .ref #ribbon.chartview:has(:is([data-do=setMarks],[data-do=phases],[data-do=scouting78]):enabled){
+  .group{padding-inline:3px;gap:1px}
+  .group button.tool:not([data-do=presentation]){width:51px}
+  .group button.tool:is([data-do=pan78]){width:43px}
+  .group button.tool:is([data-do=setMarks],[data-do=scouting78]){width:59px}
+  .group:has(>#uvColors78){padding-inline:3px}
+  #uvColors78{width:123px;gap:2px}
+
+ }
+}
+@media(max-width:1189px){
+ .ref #ribbon.chartview:has(:is([data-do=setMarks],[data-do=phases],[data-do=scouting78]):enabled){
+  .group{padding-inline:2px;gap:1px}
+  .group button.tool:not([data-do=presentation]){width:48px}
+  .group button.tool:is([data-do=pan78]){width:38px}
+  .group:has(>[data-do=setMarks]){
+   min-width:77px;justify-content:center;
+   button.tool{width:36px;justify-content:center}
+   button.tool span{display:none}
+  }
+  .group:has(>[data-do=scouting78]){gap:1px}
+  #uvColors78{width:113px}
+ }
+}
+@media(max-width:1049px){
+ .ref #ribbon.chartview{padding-inline:3px}
+ .ref #ribbon.chartview .group{padding-inline:2px;gap:1px}
+ .ref #ribbon.chartview .group:has(>#uvColors78){padding-inline:2px}
+ .ref #ribbon.chartview #uvColors78{width:107px;gap:2px}
+ .ref #ribbon.chartview:has(:is([data-do=setMarks],[data-do=phases],[data-do=scouting78]):enabled){
+  .group:has(>[data-do=dragSnap78]){min-width:52px}
+  #uvColors78{width:93px;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
+  #uvColors78 :is(button[data-ink],label){height:14px}
+  .group button.tool:not([data-do=presentation],[data-do=setMarks],[data-do=phases],[data-do=scouting78]){width:46px}
+  .group button.tool:is([data-do=pan78]){width:35px}
+ }
+}
+@media(max-width:989px){
+ .ref #ribbon.chartview:has(:is([data-do=setMarks],[data-do=phases],[data-do=scouting78]):enabled){
+  .group:has(>[data-do=presentation]){min-width:93px}
+  .group:has(>[data-do=presentation]) b{font-size:10px}
+  .group:has(>[data-do=setMarks]){min-width:53px;flex-direction:column;align-items:center;justify-content:start}
+  .group:has(>[data-do=setMarks]) button.tool{height:30px;width:40px;padding:1px}
+  .group:has(>[data-do=setMarks]) button.tool img{width:25px;height:25px}
+  .group:has(>[data-do=setMarks]) b{font-size:10px;line-height:11px}
+  .group:has(>[data-do=presentation],>[data-do=marker],>[data-do=exportdata]){
+   flex-direction:column;justify-content:space-evenly;
+   button.tool[data-do]{flex-direction:row;gap:4px;width:auto;height:30px;align-items:center;padding-inline:2px}
+   button.tool img{height:19px;width:19px}
+   button.tool span{white-space:nowrap;max-width:none}
+  }
+ }
+}
+/* Coordinates share the curve pane; only its lists scroll at normal sizes. */
+.ref #curvesPanel78{container:curvePane / inline-size;min-width:0}
+.ref #curveStack78{
+ --reserve78:281px;--head78:38px;
+ flex:none;display:flex;flex-direction:column;min-height:32px;
+ max-height:calc(100% - var(--head78) - 11px - var(--reserve78))
+}
+.ref #curvesPanel78 #curveStack78[data-sized]{--reserve78:92px}
+.ref #curvesPanel78:not(.comparison78) #channels{min-height:0;flex:1 1 auto;scrollbar-width:thin}
+.ref .comparison78 #curveStack78{--reserve78:258px;min-height:135px}
+.ref #compareRows78{flex:1 1 auto;min-height:56px}
+.ref :is(#axisSplit78,#compareSplit78){height:11px;flex:none;cursor:row-resize;margin:0 -7px;
+ background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat}
+.ref :is(#axisSplit78,#compareSplit78)::before{height:3px;width:34px}
+.ref :is(#axisSplit78,#compareSplit78):is(:hover,.moving78,:focus-visible){background:#d1e5e1}
+@container curvePane (max-width:199px){
+ .ref #curveStack78{--reserve78:310px}
+ .ref .comparison78 #curveStack78{--reserve78:287px}
+}
+@media(max-height:765px){
+ .ref #curveStack78{--reserve78:255px}
+ @container curvePane (max-width:199px){
+  .ref #curvesPanel78:not(.comparison78) #curveStack78:not([data-sized]){--reserve78:282px}
+ }
+ .ref .comparison78 #curveStack78{--reserve78:233px}
+}
+@media(max-height:710px){
+ .ref #compareRows78{min-height:29px}
+ .ref .comparison78 #curveStack78{min-height:108px}
+}
+@media(max-height:610px){
+ .ref #curveStack78{--head78:29px}
+ .ref .comparison78 #curveStack78{min-height:99px}
+}
+.ref #axesPanel78{
+ flex:1 1 0;min-height:0;margin:0;padding:0 5px 10px;container:axesBox / size;
+ overflow:auto;scrollbar-width:thin;
+ font:12px/16px var(--ui);color:#263c4d;text-align:left
+}
+.ref #axesPanel78 .scale78{display:grid;gap:6px;padding:10px 0}
+.ref #axesPanel78 .scale78+.scale78{border-top:1px solid var(--line);padding-bottom:8px}
+.ref #axesPanel78 .scaleHead78{display:grid;align-items:center;grid-template-columns:auto minmax(50px,1fr) auto;gap:8px}
+.ref #axesPanel78 .scaleHead78>label{font:600 14px/18px var(--ui);white-space:nowrap;color:#203848}
+.ref #axesPanel78 .scaleRange78{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ref #axesPanel78 .scaleRange78 label{display:grid;gap:2px;color:#546979;font-size:11.5px;min-width:0}
+.ref #axesPanel78 .axisField{min-width:0}
+.ref #axesPanel78 :is(select,input[type=text]){
+ font:12px/18px var(--ui);width:100%;min-width:0;height:25px;
+ padding:1px 5px;background-color:#fff;color:#1c3545;border:1px solid #c7d4de;border-bottom-color:#aebfcc;border-radius:4px;
+ font-variant-numeric:tabular-nums
+}
+.ref #axesPanel78 select{padding:0 1px;text-overflow:ellipsis}
+.ref #axesPanel78 .axisField input{text-align:right}
+.ref #axesPanel78 :is(select,input[type=text]):hover:not(:disabled){border-color:#829fa8}
+.ref #axesPanel78 :is(input[type=text],select):focus{outline:0;border-color:#6ba69f;box-shadow:inset 0 -1px var(--accent),0 0 0 2px #0a887513}
+.ref #axesPanel78 :is(input,select)[aria-invalid=true]{box-shadow:inset 0 -1px #bb4141;border-color:#bb4141}
+.ref #axesPanel78 :is(input,select):disabled{background:#eff3f6;color:#85929e;border-color:#dce4ea}
+.ref #axesPanel78 .tool{display:inline-flex;gap:4px;align-items:center;justify-content:center;border-radius:4px;
+ font:500 12px/16px var(--ui);white-space:nowrap;padding:0 4px;min-height:24px}
+.ref #axesPanel78 .tool img{width:16px;height:16px}
+.ref #axesPanel78 .scaleHead78 .tool{background:transparent;color:var(--accent);font-size:11.5px;padding:0 2px}
+.ref #axesPanel78 .scaleHead78 .tool img{display:none}
+.ref #axesPanel78 .tool:enabled:hover{background:#e2f3ef;color:#005d53}
+.ref #axesPanel78 .tool:disabled{color:#91a0ac}
+.ref #axesPanel78 .origins78{display:grid;gap:3px;margin-top:2px}
+.ref #axesPanel78 .origins78>div{display:flex;align-items:center;justify-content:space-between;gap:3px}
+.ref #axesPanel78 .mult{display:flex;align-items:center;gap:5px;min-height:20px;cursor:pointer}
+.ref #axesPanel78 .mult:has(:disabled){color:#83939f;cursor:default}
+.ref #axesPanel78 input[type=checkbox]{margin:0;flex:none;accent-color:var(--accent);width:14px;height:14px}
+.ref #axesPanel78 #injN{width:46px;height:23px}
+.ref #axesPanel78 .fitRow78{display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:space-between}
+.ref #axesPanel78 .fitRow78 .tool{padding:2px 7px;min-height:27px}
+.ref #axesPanel78 .fitRow78 .tool:disabled{color:#7e8d9c;background:#f4f6f8;border-color:#dbe2e9}
+.ref #axesPanel78 .fitRow78 .tool:disabled img{opacity:.38}
+.ref #axesPanel78 details{min-width:0}
+.ref #axesPanel78 summary{font:12px/22px var(--ui);color:#415b6b;cursor:pointer;white-space:nowrap}
+.ref #axesPanel78 summary:hover{color:var(--accent)}
+.ref #axesPanel78 details[open]{display:contents}
+.ref #axesPanel78 details[open]::details-content{flex:1 0 100%;border-top:1px solid var(--line);padding-top:6px}
+.ref #axesPanel78 details[open] summary{color:var(--accent)}
+.ref #axesPanel78 .axisMore78{display:grid;gap:5px;margin-bottom:6px}
+.ref #axesPanel78 .axisMore78 label{display:grid;grid-template-columns:minmax(90px,1fr) minmax(60px,42%);align-items:center;gap:5px}
+.ref #axesPanel78 details[open] .tool{width:100%}
+.ref #axesPanel78 .fitRow78 .tool:only-child{width:100%}
+@container curvePane (max-width:224px){
+ .ref #axesPanel78{padding-inline:1px}
+ .ref #axesPanel78 .scaleHead78,.ref #axesPanel78 .scaleRange78{gap:5px}
+ .ref #axesPanel78 .fitRow78 .tool{padding-inline:5px}
+ .ref #axesPanel78 .fitRow78 summary{font-size:11px}
+ .ref #axesPanel78 .mult{font-size:11.5px}
+ .ref #axesPanel78 #injN{width:40px}
+}
+@container curvePane (max-width:199px){
+ .ref #axesPanel78 .fitRow78>.tool{flex:1 0 100%}
+ .ref #axesPanel78 .scaleHead78>label{font-size:12.5px}
+ .ref #axesPanel78 .scaleHead78 .tool,.ref #axesPanel78 .axisField input{padding-inline:2px;font-size:11px}
+ .ref #axesPanel78 .scaleHead78 select,.ref #axesPanel78 .mult{font-size:11px}
+ .ref #axesPanel78 .axisMore78 label{grid-template-columns:1fr 42%}
+}
+@media(max-height:765px){
+ .ref #axesPanel78 .scale78{padding:6px 0;gap:4px}
+ .ref #axesPanel78 .scale78+.scale78{padding-bottom:6px}
+ .ref #axesPanel78 .origins78{gap:1px}
+ .ref #axesPanel78{padding-bottom:6px}
+}
+@media(max-height:610px){
+ .ref #curvesPanel78 h3,.ref #compareTitle78{font-size:14px;line-height:27px;height:27px}
+}
+
+@media(max-height:710px){
+ .ref #compareRows78 .cmpRow78{grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:1px;padding:4px 0}
+ .ref #compareRows78 .cmpPen78{grid-column:3;grid-template-columns:34px 57px;gap:4px;margin-inline:1px}
+ .ref #compareRows78 .cmpPen78 button{gap:2px;padding-inline:3px}
+ .ref #compareRows78 .cmpPen78 svg{width:19px}
+ .ref #compareRows78 button.channel{-webkit-line-clamp:1;white-space:nowrap;text-overflow:ellipsis;display:block}
+}
+
+.ref #ribbon #curveStyle78{display:flex;align-items:flex-start;color:var(--ink);gap:0}
+.ref #ribbon #curveStyle78 .group{padding-inline:13px;align-items:center}
+.ref #curveStyle78 .group:last-child{border-right:0}
+.ref #curveStyle78 .styleSource78{width:clamp(196px,23vw,335px);display:grid;gap:6px}
+.ref #curveStyle78 :is(select,.strokeChoice78){font:400 12px/16px var(--ui);border:1px solid var(--field);border-bottom-color:#a9b8c5;border-radius:4px;color:#1c3042;background:#fff;height:27px;padding-inline:7px;box-shadow:0 1px 1px #1b354006}
+.ref #curveStyle78 select{width:100%;min-width:0;text-overflow:ellipsis}
+.ref #curveStyle78 :is(select,.strokeChoice78):hover{border-color:#8fa8b1;background-color:#f4fafa}
+.ref #curveStyle78 :is(select,.strokeChoice78):focus-visible{outline:2px solid #037b70;outline-offset:1px}
+.ref #ribbon #curveStyle78 #uvColors78{width:164px;gap:4px}
+.ref #curveStyle78 .strokeChoice78{display:flex;flex-direction:row;gap:9px;align-items:center;width:143px;justify-content:space-between;cursor:pointer;font-variant-numeric:tabular-nums}
+.ref #curveStyle78 .strokeChoice78::after{content:'';width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);flex:none;margin:0 3px}
+.ref #curveStyle78 svg{display:block;min-width:0;height:14px;min-height:14px;width:100%;color:var(--stroke);pointer-events:none}
+.ref #curveStyle78 .strokeChoice78 svg{color:inherit}
+.ref #curveStyle78 .strokeChoice78 span{min-width:24px;white-space:nowrap;text-align:right}
+@media(max-width:900px){
+ .ref #ribbon #curveStyle78 .group{padding-inline:7px}
+ .ref #curveStyle78 .strokeChoice78{width:112px}
+ .ref #curveStyle78 .styleSource78{width:166px}
+}
+@container axesBox (min-height:325px){
+ .ref #axesPanel78 .scale78{
+  --space78:clamp(0px,calc(5cqh - 16px),10px);
+  gap:calc(5px + var(--space78));padding:calc(8px + var(--space78)) 0
+ }
+ .ref #axesPanel78 .scale78+.scale78{padding-bottom:calc(8px + var(--space78))}
+ .ref #axesPanel78 .scale78 :is(select,input[type=text]){height:calc(25px + .5 * var(--space78))}
+ .ref #axesPanel78 .origins78{gap:calc(3px + .5 * var(--space78))}
+ .ref #axesPanel78 .scaleRange78 label{gap:calc(2px + .5 * var(--space78))}
+ .ref #axesPanel78 .fitRow78 .tool{min-height:30px}
+}
+@container axesBox (max-height:515px){
+ .ref #axesPanel78:has(details[open]) .scale78{--space78:0px}
+}
+.ref #ribbon.chartview .legendStack78{
+ display:grid;width:110px;gap:2px 5px;grid-template-columns:auto minmax(0,1fr);grid-template-rows:21px 20px 20px
+}
+.ref #ribbon.chartview .legendStack78 :is(button,select){
+ font:11.5px/15px var(--ui);padding:0 4px;border-radius:4px;
+ border:1px solid #c6d2df;width:100%;min-width:0;height:100%;white-space:nowrap
+}
+.ref #ribbon.chartview .legendStack78 label{align-self:center;font:500 11.5px/15px var(--ui);color:#364b5b}
+.ref #ribbon.chartview .legendStack78 button{grid-column:1/-1}
+.ref #ribbon.chartview .legendStack78 button.on{background:var(--accent);border-color:var(--accent);color:white}
+.ref #axesPanel78 .fitRow78 details{width:100%}
+@media(max-width:1120px){
+ .ref #ribbon.chartview .legendStack78{width:101px;column-gap:4px}
+ .ref #ribbon.chartview .legendStack78 :is(button,select){padding-inline:2px;font-size:11px}
+}
+.ref #ribbon.chartview [data-do=add] svg{
+ width:32px;height:32px;stroke:currentColor;fill:none;stroke-width:1.45;
+ stroke-linecap:round;stroke-linejoin:round
+}
+.ref #ribbon.chartview .group>.resetMini78{
+ flex:0 0 24px;width:24px;height:24px;display:grid;place-items:center;
+ margin:7px 0 0 -1px;padding:0;border:0;border-radius:4px;color:#476176;background:transparent
+}
+.ref #ribbon.chartview .group>.resetMini78[data-do=reset]{margin-top:18px}
+.ref #ribbon.chartview .resetMini78 svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ref #ribbon.chartview .group>.resetMini78:hover:enabled{color:var(--accent);background:#daeae8}
+.ref #ribbon.chartview .group>.resetMini78:disabled{opacity:.38}
+.ref #ribbon:is(.chartview,.styleTab78){height:83px;min-height:83px;padding-block:8px}
+.ref #ribbon.chartview>.group{height:66px;min-height:66px;padding-bottom:0}
+.ref #ribbon.chartview>.group>b{display:none}
+.ref #ribbon.chartview>.group:has(>[data-do=presentation]:is(:hover,:focus-visible),>[data-do=copy]:is(:hover,:focus-visible))>b{
+ display:block;pointer-events:none;bottom:0;font:400 11px/13px var(--ui);white-space:nowrap;color:#466261
+}
+.ref #ribbon.chartview .group button.tool:is([data-do=presentation],[data-do=copy]){height:52px}
+.ref #ribbon.chartview .group button.tool[data-do=pan78] svg{width:32px;height:32px}
+.ref #ribbon.chartview .group:has(>[data-do=close]){margin-inline-start:auto}
+.ref #ribbon.chartview .group .value{margin-top:9px}
+.ref #ribbon.chartview .group>.resetMini78[data-do=reset]{margin-top:27px}
+.ref #ribbon.chartview .legendStack78 #legpos{width:100%}
+.ref #ribbon.styleTab78 .group{height:66px;min-height:66px;padding-bottom:11px}
+.ref #ribbon.styleTab78 .group>b{bottom:-5px}
+.ref #ribbon.styleTab78 #curveStyle78 .styleSource78{gap:3px}
+.ref #ribbon.styleTab78 #curveStyle78 #uvColors78{row-gap:3px}
+@media(min-width:1140px){
+ .ref #ribbon.chartview:not(:has(:is([data-do=setMarks],[data-do=phases],[data-do=scouting78]):enabled))>.group{
+  padding-inline:clamp(6px,calc(3vw - 28px),16px);gap:3px
+ }
+ .ref #ribbon.chartview:not(:has(:is([data-do=setMarks],[data-do=phases],[data-do=scouting78]):enabled))>.group>.tool:is([data-do=exportdata],[data-do=figure78],[data-do=marker],[data-do=dragSnap78],[data-do=add],[data-do=close]){
+  width:73px
+ }
+ .ref #ribbon.chartview:not(:has(:is([data-do=setMarks],[data-do=phases],[data-do=scouting78]):enabled))>.group>.tool:not([data-do=overlay78],[data-do=tile78])>span{
+  max-width:100%
+ }
+}
+@media(min-width:1140px){
+ .ref #ribbon.chartview:not(:has(:is([data-do=setMarks],[data-do=phases],[data-do=scouting78]):enabled))>.group>.tool[data-do=fitLeft78]{width:64px}
+ .ref #ribbon.chartview:not(:has(:is([data-do=setMarks],[data-do=phases],[data-do=scouting78]):enabled))>.group>.tool[data-do=close]{width:88px}
+}
+@media(max-width:1139px){
+ .ref #ribbon.chartview:lang(zh):not(:has(:is([data-do=setMarks],[data-do=phases],[data-do=scouting78]):enabled))>.group>.tool:is([data-do=fitLeft78],[data-do=dragSnap78],[data-do=close],[data-do=exportdata],[data-do=figure78]){width:58px}
+}
+@media(max-width:989px){
+ .ref #ribbon.chartview:has(:is([data-do=setMarks],[data-do=phases],[data-do=scouting78]):enabled) .group:has(>[data-do=presentation]){
+  align-content:start;justify-content:start;gap:0
+ }
+ .ref #ribbon.chartview:has(:is([data-do=setMarks],[data-do=phases],[data-do=scouting78]):enabled) .group button.tool:is([data-do=presentation],[data-do=copy]){height:26px}
+}
+
+.ref #ribbon .compareIcon78{
+ width:38px;height:38px;flex:none;margin-block:-3px;stroke-width:2.6
+}
+.ref #ribbon button:disabled .compareIcon78{opacity:.5}
+@media(max-width:989px){
+ .ref #ribbon.chartview:has(:is([data-do=setMarks],[data-do=phases],[data-do=scouting78]):enabled) .group{
+  >.resetMini78[data-do=clear]{margin:0;align-self:center}
+  button.tool[data-do=figure78] svg{width:19px;height:19px}
+ }
+}
+#resultMenu78{position:fixed;z-index:10020;box-sizing:border-box;padding:4px;min-width:194px;max-height:calc(100vh - 10px);overflow:auto;background:#fff;border:1px solid #cbd6df;border-radius:6px;box-shadow:0 4px 16px #172b4029;font:13px/1.3 var(--ui);color:#20354a}
+#resultMenu78 button{width:100%;display:grid;grid-template-columns:18px 1fr auto;gap:11px;align-items:center;text-align:left;padding:6px 9px;border:0;border-radius:3px;background:none;font:inherit;color:inherit}
+#resultMenu78 button:is(:hover,:focus-visible):enabled{background:#e5f1f3;outline:0}
+#resultMenu78 button:disabled{opacity:.44;cursor:default}
+#resultMenu78 [data-result-action=delete]:enabled{color:#a43028}
+#resultMenu78 [data-result-action=delete]:enabled:is(:hover,:focus-visible){background:#fdecEB}
+#resultMenu78 small{font:12px var(--ui);color:#526779}
+#resultMenu78 svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.55;stroke-linejoin:round;stroke-linecap:round}
+#resultMenu78 hr{height:1px;border:0;background:#e0e6eb;margin:4px 5px}
+#dialog:has(#resultRename78){width:min(450px,92vw);border-radius:6px}
+#dialog:has(#resultRename78) article{padding:18px}
+#resultRename78 input{box-sizing:border-box;width:100%;padding:6px 8px;height:32px}
+#resultRename78 div{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+#resultRename78 button{min-width:80px;padding:6px 15px;border:1px solid #c5d1dd;border-radius:4px}
+#resultRename78 [type=submit]{background:#007566;color:#fff;border-color:#007566}
+.ref #results78 .resrow{position:relative;padding-right:34px}
+.ref #results78 .star78{position:absolute;right:2px;top:0;display:grid;place-items:center;width:30px;height:100%;padding:0;border:0;background:none}
+.ref #results78 :is(.star78,.folder78) svg{width:17px;height:17px;fill:none;stroke:#8c9da9;stroke-width:1.45;stroke-linejoin:round;stroke-linecap:round}
+.ref #results78 .folder78 svg{margin-right:3px}
+.ref #results78 .folder78 .bin78{stroke:#586e81}
+.ref #results78 .star78:hover svg{stroke:#b98100;fill:#ffefbf}
+.ref #results78 :is(.star78[aria-pressed=true],.folder78) svg:not(.bin78){fill:#ffc638;stroke:#d7990c}

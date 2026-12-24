@@ -10,6 +10,7 @@ import sqlite3
 import stat
 import tempfile
 import threading
+import zlib
 from contextlib import closing, contextmanager
 
 DB_NAME = 'AKTA Peak Evaluation.sqlite3'
@@ -37,6 +38,94 @@ _SCHEMA = {
               'digest TEXT NOT NULL REFERENCES content(digest), UNIQUE(name,digest))')
 }
 _FIELDS = 'id,name,relative,month,day,folder'
+
+_EXTRA = {
+    'views': ('CREATE TABLE views (id TEXT PRIMARY KEY, source TEXT NOT NULL, alias TEXT NOT NULL, '
+              'layout BLOB NOT NULL, revision TEXT NOT NULL)'),
+    'origins': ('CREATE TABLE origins (id TEXT PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE, '
+                'source TEXT NOT NULL, related TEXT NOT NULL)')
+}
+_FLAGS = {'flags': 'CREATE TABLE flags (id TEXT PRIMARY KEY, favorite INTEGER NOT NULL, trash INTEGER NOT NULL, stamp TEXT NOT NULL)'}
+MAX_VIEW = 16 * 1024 * 1024
+
+def _has_flags(db):
+    return db.execute('PRAGMA user_version').fetchone()[0]==3
+
+def _flags(db, revisions=None):
+    if not _has_flags(db):
+        return {}
+    flags={}
+    for key,favorite,trash,stamp in db.execute('SELECT id,favorite,trash,stamp FROM flags'):
+        if (not isinstance(key,str) or not re.fullmatch(r'(?:[a-f0-9]{32}|[a-f0-9]{64})',key)
+                or favorite not in (0,1) or trash not in (0,1) or not isinstance(stamp,str)
+                or (not re.fullmatch(r'[a-f0-9]{64}',stamp) if len(key)==64 else stamp!='')):
+            raise ValueError(INVALID)
+        if stamp and revisions is not None:
+            revisions[key]=stamp
+        flags[key]=[bool(favorite),bool(trash)]
+    return flags
+
+def _organize(db,action,ids,favorite,ext):
+    active=_has_flags(db)
+    if not active and action in ('favorite','trash'):
+        db.execute(_FLAGS['flags'])
+        db.execute('PRAGMA user_version=3')
+        active=True
+    if action in ('restore','purge') and not active:
+        raise ValueError(NOT_FOUND)
+    if not active:
+        return
+    for key in ids:
+        row=db.execute('SELECT favorite,trash,stamp FROM flags WHERE id=?',(key,)).fetchone()
+        stamp=ext[key]['stamp'] if key in ext else ''
+        if row and row[2]!=stamp:
+            db.execute('DELETE FROM flags WHERE id=?',(key,))
+            row=None
+        star,trash=row[:2] if row else (0,0)
+        if bool(trash)!=(action in ('restore','purge')):
+            raise ValueError(NOT_FOUND)
+        if action=='purge':
+            db.execute('DELETE FROM flags WHERE id=?',(key,))
+        elif action in ('favorite','trash','restore'):
+            if action=='favorite':
+                star=int(favorite)
+            else:
+                trash=int(action=='trash')
+            if star or trash:
+                db.execute('INSERT OR REPLACE INTO flags VALUES (?,?,?,?)',(key,star,trash,stamp))
+            elif row:
+                db.execute('DELETE FROM flags WHERE id=?',(key,))
+
+
+def legacy(db):
+    return db.execute('PRAGMA user_version').fetchone()[0] == 1
+
+def upgrade(db):
+    for sql in _EXTRA.values():
+        db.execute(sql)
+    db.execute('PRAGMA user_version=2')
+
+def validate_key(key):
+    def valid(k):
+        return bool(re.fullmatch(r'(?:[a-f0-9]{32}|[a-f0-9]{64})', k))
+    if isinstance(key,str) and len(key)<=8192:
+        if valid(key):
+            return
+        if key.startswith('compare:') and all(valid(k) for k in key[8:].split(',')):
+            return
+    raise ValueError(BAD_ENTRY)
+
+def decode_view(row):
+    if hashlib.sha256(row['layout']).hexdigest()!=row['revision']:
+        raise ValueError(INVALID)
+    d = zlib.decompressobj()
+    payload = d.decompress(row['layout'], MAX_VIEW+1)
+    if len(payload)>MAX_VIEW or not d.eof or d.unused_data:
+        raise ValueError(INVALID)
+    obj = json.loads(payload)
+    if not isinstance(obj,dict) or obj.get('alias78')!=row['alias']:
+        raise ValueError(INVALID)
+    return obj
 
 def _identifier(value):
     return isinstance(value, str) and bool(re.fullmatch(r'[a-f0-9]{32}', value))
@@ -128,8 +217,12 @@ def _database(path, *, writable=False, expected=''):
         db.execute('PRAGMA secure_delete=ON')
         db.execute('BEGIN IMMEDIATE' if writable else 'BEGIN')
         schema = dict(db.execute("SELECT name,sql FROM sqlite_master WHERE sql IS NOT NULL"))
-        if schema != _SCHEMA or db.execute('PRAGMA user_version').fetchone()[0] != 1:
+        version = db.execute('PRAGMA user_version').fetchone()[0]
+        expected_schema={1:_SCHEMA,2:{**_SCHEMA,**_EXTRA},3:{**_SCHEMA,**_EXTRA,**_FLAGS}}
+        if schema != expected_schema.get(version):
             raise ValueError(INVALID)
+        if writable and version==1:
+            upgrade(db)
         rows = db.execute('SELECT uid FROM identity LIMIT 2').fetchall()
         if len(rows) != 1 or not _identifier(rows[0][0]):
             raise ValueError(INVALID)
@@ -146,6 +239,14 @@ def _list(db):
         if not _identifier(item.pop('id')) or _metadata(item) != item:
             raise ValueError(INVALID)
         result.append(dict(row))
+    if not legacy(db):
+        index = {item['id']:item for item in result}
+        for key,alias in db.execute("SELECT id,alias FROM views WHERE alias<>''"):
+            if key in index:
+                index[key]['alias78']=alias
+        for key,related in db.execute("SELECT id,related FROM origins WHERE related<>''"):
+            if key in index:
+                index[key]['related78']=related
     return result
 
 def _check(db):
@@ -153,6 +254,11 @@ def _check(db):
             or db.execute('PRAGMA foreign_key_check').fetchone()):
         raise ValueError(INVALID)
     _list(db)
+    _flags(db)
+    if not legacy(db):
+        for row in db.execute('SELECT * FROM views'):
+            validate_key(row['id'])
+            decode_view(row)
     for row in db.execute('SELECT digest,raw FROM content'):
         if not isinstance(row[1], bytes) or hashlib.sha256(row[1]).hexdigest() != row[0]:
             raise ValueError(INVALID)
@@ -179,6 +285,7 @@ def _stage(target, source=None):
                 db.execute('PRAGMA user_version=1')
                 for sql in _SCHEMA.values():
                     db.execute(sql)
+                upgrade(db)
                 db.execute('INSERT INTO identity VALUES (?)', (secrets.token_hex(16),))
         elif _sha_file(tmp) != digest.digest():
             raise ValueError(BAD_COPY)
@@ -280,6 +387,10 @@ class Library:
                 if path:
                     with _database(path, expected=cfg['uid']) as (db, _):
                         result['items'] = _list(db)
+                        stamps={}
+                        result['flags78'] = _flags(db,stamps)
+                        if stamps:
+                            result['revisions78']=stamps
         except ValueError as e:
             result['error'] = str(e)
         return result
@@ -293,9 +404,9 @@ class Library:
             self._save(cfg)
         return self.info()
 
-    def put(self, meta, raw):
+    def put(self, meta, raw, *, source='', related=''):
         item = _metadata(meta)
-        if not isinstance(raw, bytes) or not 0 < len(raw) <= SIZE_LIMIT:
+        if not isinstance(raw, bytes) or not 0 < len(raw) <= (4*SIZE_LIMIT if source else SIZE_LIMIT):
             raise ValueError(BAD_SIZE)
         digest = hashlib.sha256(raw).hexdigest()
         with _guard(self.home):
@@ -304,13 +415,26 @@ class Library:
             with _database(path, writable=True, expected=cfg['uid']) as (db, _):
                 found = db.execute('SELECT ' + _FIELDS + ' FROM items WHERE name=? AND digest=?',
                                    (item['name'], digest)).fetchone()
+                if not found and source:
+                    found = db.execute(
+                        'SELECT '+_FIELDS+' FROM items WHERE name=? AND '
+                        '(digest=? OR id IN (SELECT id FROM origins WHERE source=?))',
+                        (item['name'],source,source)).fetchone()
                 if found:
-                    return dict(found)
+                    item = dict(found,duplicate78=True)
+                    if related:
+                        db.execute('INSERT OR REPLACE INTO origins VALUES (?,?,?)',(item['id'],source,related))
+                    alias=db.execute('SELECT alias FROM views WHERE id=?',(item['id'],)).fetchone()
+                    if alias:
+                        item['alias78']=alias[0]
+                    return item
                 if not db.execute('SELECT 1 FROM content WHERE digest=?', (digest,)).fetchone():
                     db.execute('INSERT INTO content VALUES (?,?)', (digest, raw))
                 item['id'] = secrets.token_hex(16)
                 db.execute('INSERT INTO items VALUES (:id,:name,:relative,:month,:day,:folder,:digest)',
                            dict(item, digest=digest))
+                if source:
+                    db.execute('INSERT INTO origins VALUES (?,?,?)',(item['id'],source,related))
                 return item
 
     def read(self, id):
@@ -330,22 +454,128 @@ class Library:
             raise ValueError(INVALID)
         return row[1]
 
-    def remove(self, id):
-        if not _identifier(id):
-            raise ValueError(NOT_FOUND)
+    def _detach(self, cfg, paths, external):
+        if external:
+            raise ValueError(BAD_ENTRY)
+
+    @contextmanager
+    def _edit_transaction(self, path, cfg):
+        before=cfg.copy()
+        try:
+            with _database(path,writable=True,expected=cfg['uid']) as (db,_):
+                yield db
+                if cfg!=before:
+                    self._save(cfg)
+        except BaseException:
+            if cfg!=before and self._config()!=before:
+                self._save(before)
+            raise
+
+    def manage(self, action, ids, *, name='', destination=None, external=None, favorite=None, date_reader=None):
+        if action not in ('rename','copy','move','favorite','trash','restore','purge') or not isinstance(ids,list) or not ids:
+            raise ValueError(BAD_ENTRY)
+        ext = external or {}
+        if (not all(_identifier(k) or isinstance(k,str) and k in ext for k in ids)
+                or len(set(ids))!=len(ids) or action in ('rename','favorite') and len(ids)!=1
+                or action=='favorite' and type(favorite) is not bool
+                or action=='move' and (ext or not destination)):
+            raise ValueError(BAD_ENTRY)
+        if action=='rename' and (not _text(name,120) or not name.strip() or name.endswith(('.', ' '))
+                                 or re.search(r'[\\/:*?"<>|\x7f]',name)):
+            raise ValueError(BAD_ENTRY)
+        if destination is not None:
+            if not isinstance(destination,dict):
+                raise ValueError(BAD_ENTRY)
+            dest = _metadata(dict(name='result.csv',month=destination.get('month'),folder=destination.get('folder')))
+            if bool(dest['month'])==bool(dest['folder']):
+                raise ValueError(BAD_ENTRY)
         with _guard(self.home):
-            cfg = self._config()
-            path = self._current(cfg)
+            cfg=self._config()
+            path=self._current(cfg,create=bool(ext))
             if not path:
                 raise ValueError(NOT_FOUND)
-            with _database(path, writable=True, expected=cfg['uid']) as (db, _):
-                row = db.execute('SELECT digest FROM items WHERE id=?', (id,)).fetchone()
-                if not row:
-                    raise ValueError(NOT_FOUND)
-                db.execute('DELETE FROM items WHERE id=?', (id,))
-                db.execute('DELETE FROM content WHERE digest=? AND NOT EXISTS '
-                           '(SELECT 1 FROM items WHERE digest=?)', (row[0], row[0]))
-        return {'removed': id}
+            with self._edit_transaction(path,cfg) as db:
+                records=[]
+                for key in ids:
+                    if key in ext:
+                        record=dict(ext[key])
+                    else:
+                        found=db.execute('SELECT i.*,o.source,o.related FROM items i LEFT JOIN origins o USING(id) WHERE i.id=?',(key,)).fetchone()
+                        if not found:
+                            raise ValueError(NOT_FOUND)
+                        record=dict(found)
+                    records.append(record)
+                _organize(db,action,ids,favorite,ext)
+                if action in ('favorite','trash','restore'):
+                    return {'ids':ids}
+                if action=='purge':
+                    targets=set(ids)
+                    removed=set(targets)
+                    for row in db.execute("SELECT id FROM views WHERE id LIKE 'compare:%'"):
+                        if targets.intersection(row[0][8:].split(',')):
+                            removed.add(row[0])
+                    db.executemany('DELETE FROM views WHERE id=?',((k,) for k in removed))
+                    db.executemany('DELETE FROM items WHERE id=?',((k,) for k in ids))
+                    db.executemany('DELETE FROM content WHERE digest=? AND NOT EXISTS (SELECT 1 FROM items WHERE digest=?)',
+                                   ((r['digest'],r['digest']) for r in records if r.get('digest')))
+                    links={r['related'] for r in records if r.get('related')}
+                    if links:
+                        still_linked={v.casefold() for v, in db.execute("SELECT DISTINCT related FROM origins WHERE related<>''")}
+                        self._detach(cfg,{p for p in links if p.casefold() not in still_linked},ext)
+                    return {'ids':ids}
+                new_ids=[]
+                if action=='copy':
+                    occupied={n.casefold() for row in db.execute('SELECT i.name,v.alias FROM items i LEFT JOIN views v USING(id)')
+                              for n in (Path(row[0]).stem,row[1]) if n}
+                for r in records:
+                    key=r['id']
+                    if destination is not None:
+                        if dest['month']!=r['month']:
+                            day=date_reader(r['relative'])[1] if date_reader else ''
+                            r['day']=day if day and day[:6]==dest['month'] else ''
+                        r.update(month=dest['month'],folder=dest['folder'])
+                    if action=='move':
+                        db.execute('UPDATE items SET month=:month,day=:day,folder=:folder WHERE id=:id',r)
+                        new_ids.append(key)
+                        continue
+                    row=db.execute('SELECT * FROM views WHERE id=?',(key,)).fetchone()
+                    payload=decode_view(row) if row and (key not in ext or row['source']==r['source']) else {}
+                    source=r['source'] if key in ext else (row['source'] if row else '')
+                    alias=name.strip()
+                    if action=='copy':
+                        stem=payload.get('alias78') or Path(r['name']).stem
+                        suffix=Path(r['name']).suffix
+                        n=2
+                        while True:
+                            serial=' ('+str(n)+')'
+                            alias=stem[:120-len(serial)].rstrip()+serial
+                            if alias.casefold() not in occupied:
+                                break
+                            n+=1
+                        occupied.add(alias.casefold())
+                        newname=alias+suffix
+                        if key in ext:
+                            db.execute('INSERT OR IGNORE INTO content VALUES (?,?)',(r['digest'],r['data']))
+                        key=secrets.token_hex(16)
+                        r.update(id=key,name=newname,relative=r['relative'][:-len(r['name'])]+newname)
+                        _metadata(r)
+                        db.execute('INSERT INTO items VALUES (:id,:name,:relative,:month,:day,:folder,:digest)',r)
+                        if r.get('source'):
+                            db.execute('INSERT INTO origins VALUES (?,?,?)',(key,r['source'],r.get('related') or ''))
+                        source=''
+                    payload['alias78']=alias
+                    raw=json.dumps(payload,ensure_ascii=False,separators=(',',':'),allow_nan=False).encode()
+                    if len(raw)>MAX_VIEW:
+                        raise ValueError('Layout too large.')
+                    packed=zlib.compress(raw,3)
+                    db.execute('INSERT OR REPLACE INTO views VALUES (?,?,?,?,?)',
+                               (key,source,alias,packed,hashlib.sha256(packed).hexdigest()))
+                    new_ids.append(key)
+                return {'ids':new_ids}
+
+    def remove(self, id):
+        self.manage('trash',[id])
+        return {'removed':id}
 
     def relocate(self, directory):
         with _guard(self.home):
@@ -372,3 +602,109 @@ class Library:
             self._save(cfg)
         return dict(self.info(), action=action)
 
+
+    def _view(self, key, source=''):
+        validate_key(key)
+        with _guard(self.home):
+            cfg = self._config()
+            path = self._current(cfg)
+            if not path:
+                return {}, ''
+            with _database(path, expected=cfg['uid']) as (db, _):
+                if legacy(db):
+                    return {}, ''
+                row = db.execute('SELECT * FROM views WHERE id=?', (key,)).fetchone()
+        if not row:
+            return {}, ''
+        version = row['revision']
+        if source and row['source'] and row['source'] != source:
+            return {'notice':'CSV 内容已变更，未使用旧布局。'}, version
+        return decode_view(row), version
+
+    def view(self, key, source=''):
+        return self._view(key, source)[0]
+
+    def save_view(self, key, changes, source='', expected=None):
+        validate_key(key)
+        if not ('layout' in changes or 'name' in changes):
+            raise ValueError(BAD_ENTRY)
+        with _guard(self.home):
+            cfg = self._config()
+            path = self._current(cfg, create=True)
+            with _database(path, writable=True, expected=cfg['uid']) as (db, _):
+                for item in key[8:].split(',') if key.startswith('compare:') else [key]:
+                    if len(item)==32 and not db.execute('SELECT 1 FROM items WHERE id=?',(item,)).fetchone():
+                        raise ValueError(NOT_FOUND)
+                row = db.execute('SELECT * FROM views WHERE id=?', (key,)).fetchone()
+                if expected is not None and expected != (row['revision'] if row else ''):
+                    raise ValueError('Layout changed in another window. Reopen the result.')
+                before = decode_view(row) if row and row['source']==source else {}
+                alias = changes.get('name', before.get('alias78',''))
+                if not _text(alias,120) or re.search(r'[\\/:*?"<>|]',alias):
+                    raise ValueError(BAD_ENTRY)
+                payload = changes.get('layout', before)
+                if not isinstance(payload,dict) or (not key.startswith('compare:') and 'layout' in changes
+                        and not isinstance(payload.get('state'),dict)):
+                    raise ValueError(BAD_ENTRY)
+                payload = {**payload,'alias78':alias.strip()}
+                raw = json.dumps(payload,ensure_ascii=False,separators=(',',':'),allow_nan=False).encode()
+                if len(raw)>MAX_VIEW:
+                    raise ValueError('Layout too large.')
+                packed = zlib.compress(raw,3)
+                revision = hashlib.sha256(packed).hexdigest()
+                if row and row['source']==source and row['revision']==revision and row['layout']==packed:
+                    return dict(alias78=alias.strip(),revision=revision)
+                db.execute('INSERT OR REPLACE INTO views VALUES (?,?,?,?,?)',
+                           (key,source,alias.strip(),packed,revision))
+                return dict(alias78=alias.strip(),revision=revision)
+
+    def registered(self, key):
+        if not _identifier(key):
+            raise ValueError(NOT_FOUND)
+        with _guard(self.home):
+            cfg = self._config()
+            path = self._current(cfg)
+            if not path:
+                raise ValueError(NOT_FOUND)
+            with _database(path, expected=cfg['uid']) as (db, _):
+                row = db.execute('SELECT '+_FIELDS+' FROM items WHERE id=?',(key,)).fetchone()
+                if not row:
+                    raise ValueError(NOT_FOUND)
+                return dict(row)
+
+    def labels(self, keys, *, with_source=False):
+        result = {}
+        with _guard(self.home):
+            cfg = self._config()
+            path = self._current(cfg)
+            if not path:
+                return result
+            with _database(path, expected=cfg['uid']) as (db, _):
+                if not legacy(db):
+                    wanted=set(keys)
+                    for k,alias,source in db.execute("SELECT id,alias,source FROM views WHERE alias<>''"):
+                        if k in wanted:
+                            result[k]=(alias,source) if with_source else alias
+        return result
+
+    def find_import(self, meta, source):
+        name = _metadata(meta)['name']
+        with _guard(self.home):
+            cfg = self._config()
+            path = self._current(cfg)
+            if not path:
+                return
+            with _database(path, expected=cfg['uid']) as (db, _):
+                old = legacy(db)
+                table = 'items' if old else 'items LEFT JOIN origins USING(id)'
+                same = 'digest=:sha' if old else '(origins.source=:sha OR digest=:sha)'
+                row = db.execute('SELECT ' + _FIELDS + ' FROM ' + table +
+                                 ' WHERE name=:name COLLATE NOCASE AND ' + same,
+                                 {'name':name, 'sha':source}).fetchone()
+                if row:
+                    result = dict(row, duplicate78=True)
+                    if not old:
+                        saved = db.execute('SELECT alias FROM views WHERE id=?',(row['id'],)).fetchone()
+                        if saved:
+                            result['alias78'] = saved[0]
+                    return result

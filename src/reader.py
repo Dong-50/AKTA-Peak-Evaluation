@@ -221,7 +221,7 @@ def _quick_export(data, compact):
         pairs = [(2*i, c["x"], c["y"], c["kind"] == "event") for i, c in enumerate(curves)]
         duplicate = set()
         _blocks(rdr, pairs, width, duplicate)
-        while part := stream.read(2 << 20):
+        while part := stream.read(512 << 10):
             if not part.endswith('\n'):
                 more = stream.readline(131073)
                 if len(more) > 131072:
@@ -245,6 +245,48 @@ def _numeric_tail(tail, sep, pairs, width, duplicate):
     first = tail[:65536].partition(b'\n')[0].rstrip(b'\r').split(sep_b)
     if len(first) != width or width > 512:
         raise ValueError
+    if sep=='\t' and tail.endswith(b'\n') and width<=64:
+        # Ragged rectangular exports: entire channel pairs can end earlier
+        # than the primary UV. Parse numeric runs without boxing every field.
+        lines=tail.replace(b'\r\n',b'\n')
+        data=np.frombuffer(lines,dtype='u1')
+        at=np.flatnonzero(data<=10)
+        if len(at)%width or b'\r' in lines:
+            raise ValueError
+        ends=at.reshape(-1,width)
+        if not (data[ends[:,-1]]==10).all() or not (data[ends[:,:-1]]==9).all():
+            raise ValueError
+        used=np.diff(at,prepend=-1).reshape(-1,width)>1
+        if not np.array_equal(used[:,::2],used[:,1::2]):
+            raise ValueError
+        boundaries=np.flatnonzero(np.any(used[1:]!=used[:-1],axis=1))+1
+        if len(boundaries)>64:
+            raise ValueError
+        nums=np.fromstring(lines,dtype='d',sep=' ')
+        if len(nums)!=np.count_nonzero(used) or not np.isfinite(nums).all():
+            raise ValueError
+        pos=left=0
+        for right in [*boundaries,len(used)]:
+            columns=np.flatnonzero(used[left,::2])
+            if len(columns):
+                count=(right-left)*len(columns)*2
+                slab=nums[pos:pos+count].reshape(right-left,-1)
+                for idx,col in enumerate(columns):
+                    j,xs,ys,event=pairs[col]
+                    x,y=slab[:,idx*2],slab[:,idx*2+1]
+                    if event or (xs and x[0]<xs[-1]) or np.any(x[1:]<x[:-1]):
+                        raise ValueError
+                    if (xs and x[0]==xs[-1]) or np.any(x[1:]==x[:-1]):
+                        duplicate.add(j)
+                    if isinstance(xs,array):
+                        xs.frombytes(x.tobytes())
+                        ys.frombytes(y.tobytes())
+                    else:
+                        xs.extend(x.tolist())
+                        ys.extend(y.tolist())
+                pos+=count
+            left=right
+        return
     fields = []
     for j, _, _, event in pairs:
         typ = 'S1' if event or not (first[j] or first[j + 1]) else 'f8'

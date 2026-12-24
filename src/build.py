@@ -15,7 +15,7 @@ import sample
 
 HERE = Path(__file__).resolve().parent
 APP = """app.js index.html style.css AKTA-evaluation.ico catalog78.py column78.py columnmeta78.py
-library78.py native.py normalize78.py reader.py recordmeta78.py res.py server.py""".split()
+library78.py autobase78.py compact78.py sheet78.py native.py reader.py recordmeta78.py res.py server.py""".split()
 MATH = """archive_optics78.py archived_edit.py auto.py bridge.py legacy_grid.py local_baseline78.py
 local_detect78.py local_skims78.py local_table78.py native_grid.py skim.py""".split()
 WEBVIEW=('https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.2903.40/microsoft.web.webview2.1.0.2903.40.nupkg',

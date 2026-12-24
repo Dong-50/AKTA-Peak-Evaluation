@@ -4,7 +4,7 @@ from .skim import table_ratio
 from .native_grid import _inputs,compare,_auxiliary
 from .legacy_grid import settings64,verify64
 
-def redetect(d,idx=0,*,desktop=False,first_fraction=None):
+def redetect(d,idx=0,*,desktop=False,first_fraction=None,auto_snap=False):
     t,x,y,_,bi,bj,b,f,s=_inputs(d,idx)
     dx=x[1]-x[0]
     policy='AnalysisSettings'
@@ -62,6 +62,7 @@ def redetect(d,idx=0,*,desktop=False,first_fraction=None):
     if top is None:raise ValueError('归档峰表中没有面积筛选上限。')
     if s:opts['peak_window']=(s['WindowStart'],s['WindowEnd'])
     if desktop:
+        opts['auto_snap']=auto_snap
         opts['preference']=desktop_preference('min' if t['axis']=='Time' else 'mL',first_fraction,t['offset'])
         c=d['curves'][t['curveIndex']]
         opts['compact_uv']=c.get('role')=='uv' and c['unit'].lower()=='mau'

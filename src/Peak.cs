@@ -235,7 +235,7 @@ sealed class Workspace : Form
         }));
     }
 
-    BatchPng78 batch;
+    BatchFile78 batch;
     bool batchBusy;
     int batchVersion;
     Task<string> batchWrite;
@@ -263,10 +263,10 @@ sealed class Workspace : Form
             if(command=="batch78:choose")
             {
                 batch=null;
-                string directory=BatchFolder78.Choose(this,chinese?"选择 PNG 导出文件夹":"Choose PNG Folder");
+                string directory=BatchFolder78.Choose(this,chinese?"选择导出文件夹":"Choose Export Folder");
                 if(closing || version!=batchVersion)return;
                 if(directory==null){NotifyBatch("cancel");return;}
-                batch=new BatchPng78(directory);
+                batch=new BatchFile78(directory);
                 NotifyBatch("ready",directory);
                 return;
             }
@@ -470,10 +470,10 @@ sealed class Workspace : Form
     }
 }
 
-sealed class BatchPng78
+sealed class BatchFile78
 {
     readonly string folder;
-    public BatchPng78(string directory)
+    public BatchFile78(string directory)
     {
         if(String.IsNullOrEmpty(directory) || !Path.IsPathRooted(directory) || !Directory.Exists(directory))
             throw new DirectoryNotFoundException("请选择一个可用的目录。");
@@ -505,6 +505,31 @@ sealed class BatchPng78
         return false;
     }
 
+    static bool Matches(byte[] data,string ext)
+    {
+        if(ext==".png")return IsPng(data);
+        if(ext==".csv")
+        {
+            if(data.Length<10 || data.Length%2!=0 || data[0]!=255 || data[1]!=254)return false;
+            for(int i=2;i<data.Length;i+=2)
+            {
+                if(data[i]==9 && data[i+1]==0)return true;
+                if(data[i]==10 && data[i+1]==0)return false;
+            }
+            return false;
+        }
+        if(ext!=".xlsx" || data.Length<22 || Number(data,0)!=0x504B0304)return false;
+        using(var stream=new MemoryStream(data,false))
+        using(var zip=new System.IO.Compression.ZipArchive(stream,System.IO.Compression.ZipArchiveMode.Read))
+        {
+            string[] parts={"[Content_Types].xml","_rels/.rels","xl/workbook.xml",
+                "xl/_rels/workbook.xml.rels","xl/styles.xml","xl/worksheets/sheet1.xml"};
+            if(zip.Entries.Count!=parts.Length)return false;
+            foreach(string part in parts)if(zip.GetEntry(part)==null)return false;
+            return true;
+        }
+    }
+
     public string Save(string message)
     {
         const string prefix="batch78:save:";
@@ -513,16 +538,18 @@ sealed class BatchPng78
         if(split<=prefix.Length || split>4096)throw new FormatException("无效的文件名。");
         string name=Uri.UnescapeDataString(message.Substring(prefix.Length,split-prefix.Length));
         if(name.Length<=4 || name.IndexOfAny(Path.GetInvalidFileNameChars())>=0 ||
-            !name.EndsWith(".png",StringComparison.OrdinalIgnoreCase) || device.IsMatch(name) ||
-            name.Trim()!=name || String.IsNullOrWhiteSpace(name.Substring(0,name.Length-4).Trim('.',' ')))
-            throw new InvalidDataException("请选择有效的 PNG 文件名。");
-        string stem=name.Substring(0,name.Length-4);
+            device.IsMatch(name) || name.Trim()!=name)
+            throw new InvalidDataException("无效的导出文件名。");
+        string ext=Path.GetExtension(name).ToLowerInvariant();
+        string stem=Path.GetFileNameWithoutExtension(name);
+        if((ext!=".png" && ext!=".csv" && ext!=".xlsx") || String.IsNullOrWhiteSpace(stem.Trim('.',' ')))
+            throw new InvalidDataException("无效的导出文件名。");
         var data=Convert.FromBase64String(message.Substring(split+1));
-        if(!IsPng(data))throw new InvalidDataException("无效的 PNG 图片。");
+        if(!Matches(data,ext))throw new InvalidDataException("导出格式不符。");
         if(!Directory.Exists(folder))throw new DirectoryNotFoundException("导出目录不存在。");
         for(int copy=1;;copy++)
         {
-            string suffix=(copy==1?"":" ("+copy+")")+".png";
+            string suffix=(copy==1?"":" ("+copy+")")+ext;
             int limit=Math.Min(255,259-Path.Combine(folder,"x").Length+1)-suffix.Length;
             if(limit<1)throw new PathTooLongException("导出目录路径过长。");
             if(stem.Length>limit)

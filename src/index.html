@@ -6,12 +6,15 @@
 <section id="ribbon"></section>
 <div id="docs"></div>
 <main>
-<div id="plot"><canvas id="graph"></canvas><div id="tip" hidden></div><div id="busy" hidden>正在计算…</div></div>
+<div id="plot"><canvas id="graph"></canvas><button id="editTitle78" type="button" title="Rename" aria-label="Rename" aria-keyshortcuts="F2" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19l1-6.4C6.3 10.5 11 5.5 14 3a4.9 4.9 0 0 1 7 6.8L18.1 13H14l1.7 2.2C13.4 17.3 10.6 18.6 5 19Z"/><path d="M2 22 15.5 8.5"/></svg></button><input id="renameResult78" aria-label="Result name" type="text" autocomplete="off" spellcheck="false" maxlength="120" hidden><div id="tip" hidden></div><div id="busy" hidden>正在计算…</div></div>
 <div id="paneRight78" class="split78" role="separator" tabindex="0" aria-label="Curve Selection" aria-orientation="vertical" aria-controls="curvesPanel78"></div>
 <div id="paneBottom78" class="split78" role="separator" tabindex="0" aria-label="Peak Table" aria-orientation="horizontal" aria-controls="table"></div>
-<aside id="curvesPanel78"><h3>Curve Selection</h3><div id="channels"></div><div id="info"></div>
+<aside id="curvesPanel78"><h3>Curve Selection</h3><div id="curveStack78"><div id="channels"></div><div id="info"></div>
  <div id="compareSplit78" class="split78" tabindex="0" role="separator" aria-label="Curve Selection and Results" aria-controls="channels compareRows78" aria-orientation="horizontal"></div>
- <div id="compareTitle78">Results</div><div id="compareRows78"></div></aside>
+ <div id="compareTitle78">Results</div><div id="compareRows78"></div>
+ </div>
+ <div id="axisSplit78" class="split78" tabindex="0" role="separator" aria-label="Curve Selection and axes" aria-controls="curveStack78 axesPanel78" aria-orientation="horizontal"></div>
+ <section id="axesPanel78" class="axes"></section></aside>
 <section id="table"><div id="thead"></div><div id="rows"></div></section>
 </main>
 <footer><span id="msg" role="status">就绪</span><span class="spacer"></span><span id="coords"></span><span id="engine">AKTA Peak Evaluation</span></footer>
@@ -19,7 +22,28 @@
 <dialog id="batch78" aria-labelledby="batchTitle78">
  <div class="figHeader78"><h2 id="batchTitle78">Batch Export</h2><button id="batchClose78" aria-label="Close">×</button></div>
  <div class="batchBody78">
-  <div class="batchLine78"><label for="batchRatio78">Presentation</label><select id="batchRatio78" autofocus></select></div>
+  <div class="batchLine78"><label for="batchFormat78">Format</label><select id="batchFormat78" autofocus>
+   <option value="png">Presentation (.png)</option><option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV (.csv)</option>
+  </select></div>
+  <div class="batchLine78"><label for="batchRatio78">Aspect ratio</label><select id="batchRatio78"></select></div>
+  <div class="batchLine78" id="batchCustom78" hidden><label for="batchRatioW">Width / Height</label><div></div></div>
+  <div class="batchLine78" hidden><label for="batchSignals78">Curves</label><select id="batchSignals78">
+   <option value="all">All curves</option><option value="uv">UV only</option><option value="visible">Visible</option><option value="custom">Custom…</option>
+  </select></div>
+  <div id="batchPick78" hidden>
+   <label><input type="checkbox" value="uv" checked>UV</label>
+   <label><input type="checkbox" value="baseline" checked>Baseline</label>
+   <label><input type="checkbox" value="conductivity">Conductivity</label>
+   <label><input type="checkbox" value="concentration">Concentration</label>
+   <label><input type="checkbox" value="events" checked>Fractions &amp; events</label>
+   <label><input type="checkbox" value="other">Other signals</label>
+  </div>
+  <div class="batchLine78" hidden><label for="batchRange78">Export range</label><select id="batchRange78">
+   <option value="full">Entire curves</option><option value="view">Current X-axis range</option><option value="window">Integration window</option><option value="custom">Custom…</option>
+  </select></div>
+  <div class="batchLine78" id="batchLimits78" hidden><label for="batchMin78">X range</label><div class="ratioFields78">
+    <input type="number" id="batchMin78" step="any" aria-label="X minimum" placeholder="Min"><span>–</span><input type="number" id="batchMax78" step="any" aria-label="X maximum" placeholder="Max">
+  </div></div>
   <div class="batchLine78"><label for="batchMode78">Export as</label><select id="batchMode78"><option value="separate">Separate images</option><option value="combined">Combined image</option></select></div>
   <div id="batchInfo78" role="status"></div>
   <progress id="batchProgress78" hidden></progress>
@@ -27,8 +51,8 @@
  </div>
  <div class="batchActions78"><button id="batchCancel78">Cancel</button><button id="batchStart78">Choose Folder…</button></div>
 </dialog>
-<dialog id="figure78" aria-label="XY Graph">
- <div class="figHeader78"><h2>XY Graph</h2>
+<dialog id="figure78" aria-label="Figure Studio">
+ <div class="figHeader78"><h2>Figure Studio</h2>
    <div id="figZoomTools78" role="group" aria-label="Canvas zoom">
     <button id="figZoomOut78" type="button" aria-label="Zoom out" title="Zoom out">−</button>
     <output id="figZoomValue78">100%</output>
@@ -53,7 +77,7 @@
    </div>
    <button id="figClose78" autofocus aria-label="Close" title="Close">×</button></div>
  <div class="figBody78">
-  <div class="figChart78"><div class="figStage78"><canvas id="figPreview78" tabindex="0" width="1296" height="864" aria-label="XY graph preview"></canvas>
+  <div class="figChart78"><div class="figStage78"><canvas id="figPreview78" tabindex="0" width="1296" height="864" aria-label="Figure Studio preview"></canvas>
     <canvas id="figLabelLayer78" width="1296" height="864" aria-hidden="true"></canvas></div>
    <span id="figLabelNote78" role="status" hidden>No peak tip in this box.</span>
    <span id="figMessage78" role="status" hidden></span></div>

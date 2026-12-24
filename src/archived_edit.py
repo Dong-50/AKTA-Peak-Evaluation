@@ -77,6 +77,7 @@ def calculate(d,q):
     elif mode in ('morph','zero') and (settings or 'start' in q and 'end' in q):
         opts['peak_window']=(start,end)
     if q.get('pointGrid78') and ranges is None:
+        opts['auto_snap']=q.get('autoSnap78') is True
         opts['preference']=desktop_preference(aux['unit'],q.get('firstFraction78'),offset)
         c=d['curves'][t['curveIndex']]
         opts['compact_uv']=c.get('role')=='uv' and c['unit'].lower()=='mau'

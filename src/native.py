@@ -2,6 +2,11 @@
 from __future__ import annotations
 
 from array import array
+import numpy as np
+
+class SignalBuffer(array):
+    """Compact in RAM. Preserve the original list tag in archived records."""
+
 from io import BytesIO
 from math import isclose, isfinite
 from pathlib import PureWindowsPath
@@ -48,7 +53,7 @@ class _Archive:
             raise ValueError(f"{key} 超过大小限制。")
         return self.z.read(item)
 
-def _floats(z, tag, allow_unframed):
+def _floats(z, tag, allow_unframed, compact=False):
     """Only accept NRBF SerializedStreamHeader + ArraySinglePrimitive + MessageEnd."""
     key = 'CoordinateData.' + tag
     if z.read(key+'DataType', 256).decode('utf-8-sig').strip() != 'System.Single[]':
@@ -63,13 +68,13 @@ def _floats(z, tag, allow_unframed):
         buf = memoryview(buf)[27:-1]
     elif not allow_unframed or len(buf) % 4 or buf.startswith(_HEADER[:10]):
         raise ValueError(f"{tag} 缺少支持的浮点数组头。")
-    values = array('f')
+    values = SignalBuffer('f') if compact else array('f')
     values.frombytes(buf)
     if sys.byteorder != 'little':
         values.byteswap()
-    if not all(map(isfinite, values)):
+    if not np.isfinite(np.asarray(values)).all():
         raise ValueError(f"{tag} 存在非有限值。")
-    return values.tolist()
+    return values if compact else values.tolist()
 
 def _xml(data):
     if isinstance(data, bytes):
@@ -122,14 +127,14 @@ def _number(v):
         raise ValueError("坐标或轴参数不是有限值。")
     return x
 
-def _signal(z, chrom, e, allow_unframed, warnings):
+def _signal(z, chrom, e, allow_unframed, warnings, compact):
     name = e.findtext('Name')
     files = [pt.findtext('BinaryCurvePointsFileName') for pt in e.findall('CurvePoints/CurvePoint')
              if pt.findtext('IsFullResolution', '').lower() == 'true']
     if len(files) != 1 or not files[0]:
         raise ValueError("缺少唯一的全分辨率坐标文件。")
     inner = _Archive(z.read(files[0]), 64*_MIB)
-    y = _floats(inner, 'Amplitudes', allow_unframed)
+    y = _floats(inner, 'Amplitudes', allow_unframed, compact)
     if not y:
         raise ValueError("空曲线。")
     typ = e.findtext('IsoChroneType')
@@ -137,7 +142,11 @@ def _signal(z, chrom, e, allow_unframed, warnings):
     start = _number(e.findtext('DistanceToStartPoint'))
     grid = None
     if start is not None and step is not None and step > 0:
-        grid = [start+i*step for i in range(len(y))]
+        if compact:
+            grid = SignalBuffer('d')
+            grid.frombytes((np.arange(len(y),dtype='d')*step+start).data.cast("B"))
+        else:
+            grid = [start+i*step for i in range(len(y))]
         if not isfinite(grid[-1]):
             raise ValueError("坐标轴超出有效范围。")
     vu, tu = e.findtext('VolumeUnit', ''), e.findtext('TimeUnit', '')
@@ -147,14 +156,15 @@ def _signal(z, chrom, e, allow_unframed, warnings):
             raise ValueError("仅时间曲线缺少有效的时间网格或体积记录不完整。")
         x = t = grid
     elif typ == 'Time':
-        x, t = _floats(inner, 'Volumes', allow_unframed), grid
+        x, t = _floats(inner, 'Volumes', allow_unframed, compact), grid
         if t is None:
             warnings.append(f"{chrom} / {name} 的时间轴参数缺失或无效。")
     elif typ == 'Volume' and grid:
         x, t = grid, None
     else:
         raise ValueError("不支持的基准轴，或缺少有效的体积网格参数。")
-    if len(x) != len(y) or any(a>b for a, b in zip(x, x[1:])):
+    xv = np.asarray(x)
+    if len(x) != len(y) or np.any(xv[1:] < xv[:-1]):
         raise ValueError("曲线点数不匹配或体积倒序。")
     unit = e.findtext('AmplitudeUnit', '')
     role = role_of(name, unit)
@@ -336,7 +346,7 @@ def _result_variables(manifest):
             for row in manifest.findall('ResultSearchCriterias/ResultSearchCriteria')
             if (name := row.findtext('Name')) in kinds]
 
-def _parse(data, filename, allow_unframed):
+def _parse(data, filename, allow_unframed, compact):
     z = _Archive(data, 384*_MIB)
     if 'result.xml' not in z.files:
         raise ValueError("请选择含 Result.xml 的 UNICORN 单次结果导出包。")
@@ -370,7 +380,7 @@ def _parse(data, filename, allow_unframed):
         chroms.append(info)
         for e in root.findall('Curves/Curve'):
             try:
-                c = _signal(z, chrom, e, allow_unframed, warnings)
+                c = _signal(z, chrom, e, allow_unframed, warnings, compact)
             except (ValueError, BadZipFile) as exc:
                 warnings.append(f"{chrom} / {e.findtext('Name')} 已跳过。{exc}")
                 continue
@@ -432,9 +442,9 @@ def _parse(data, filename, allow_unframed):
         d['baselineIndex'] = next(iter(matches))
     return d
 
-def parse(data: bytes, filename: str, *, allow_unframed: bool = False) -> dict:
+def parse(data: bytes, filename: str, *, allow_unframed: bool = False, compact: bool = False) -> dict:
     """Input is an exported Result ZIP, regardless of its filename extension."""
     try:
-        return _parse(data, filename, allow_unframed)
+        return _parse(data, filename, allow_unframed, compact)
     except (BadZipFile, RuntimeError, NotImplementedError, struct.error, TypeError) as exc:
         raise ValueError("结果包损坏、加密或不是支持的 ZIP 格式。") from exc

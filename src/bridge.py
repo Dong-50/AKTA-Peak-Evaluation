@@ -7,12 +7,12 @@ import math
 import numpy as np
 if __package__:
     from .local_skims78 import auto_skim
-    from .local_table78 import table, amount, total_area, _resolution, _output, evaluated_area, _single, _nearest as _grid_index
+    from .local_table78 import table, amount, total_area, _resolution, _output, evaluated_area, _single, _nearest as _grid_index, _apex
     from .local_detect78 import detect_all
     from .local_baseline78 import baseline as baseline78
 else:
     from local_skims78 import auto_skim
-    from local_table78 import table, amount, total_area, _resolution, _output, evaluated_area, _single, _nearest as _grid_index
+    from local_table78 import table, amount, total_area, _resolution, _output, evaluated_area, _single, _nearest as _grid_index, _apex
     from local_detect78 import detect_all
     from local_baseline78 import baseline as baseline78
 
@@ -249,6 +249,107 @@ def measurement_grid(net, start, step):
     return dict(start=float(start),step=float(np.float32(step)),
                 net=b64encode(np.asarray(net,dtype='<f4').tobytes()).decode('ascii'))
 
+
+def _align_detected(x, net, limits, segments, fractions, window, offset):
+    """Snap selected limits on the same grid as the fraction columns, before integration."""
+    if not limits or len(fractions)<2:
+        return limits
+    step=_single((x[-1]-x[0])/(len(x)-1))
+    zero=_single(offset)
+    origin=_single(_single(x[0])+zero)
+    start,end=window or (x[0],x[-1])
+    marks,positions=[],[]
+    collecting=False
+    for pos,label in fractions:
+        valid=label.strip() not in ('','None') and 'waste' not in label.casefold()
+        boundary=collecting or valid
+        collecting=valid
+        pos=_single(pos)
+        if not boundary or not start-step/2<=pos<=end+step/2:
+            continue
+        index=_grid_index(pos,origin,step,len(x),zero)
+        marks.append(index)
+        positions.append(pos)
+    if not marks or marks[0]==marks[-1]:
+        return limits
+
+    def apex(lo,hi,positive):
+        samples=net[lo:hi+1]
+        return lo+_apex(samples if positive else -samples,(hi-lo)//2)
+
+    tops=[apex(*row) for row in limits]
+    aligned=[]
+    for i,(a,b,sign) in enumerate(limits):
+        peak=tops[i]
+        lo,hi=a,b
+        if marks[0]<peak<marks[-1]:
+            left=marks[min(_nearest(positions,x[a]),bisect_left(marks,peak)-1)]
+            right=marks[max(_nearest(positions,x[b]),bisect_right(marks,peak))]
+            if not i or left>tops[i-1]:
+                lo=left
+            if i+1==len(tops) or right<tops[i+1]:
+                hi=right
+            # Either edge can revert independently when the next peak shares this tube.
+            if lo!=a and apex(lo,b,sign)!=peak:lo=a
+            if hi!=b and apex(a,hi,sign)!=peak:hi=b
+            if lo!=a and hi!=b and apex(lo,hi,sign)!=peak:lo,hi=a,b
+        if i and aligned[-1][1]>lo:
+            aligned[-1][1]=limits[i-1][1]
+            lo=a
+        aligned.append([lo,hi,sign])
+    for (a,b,_),(lo,hi,_),segment in zip(limits,aligned,segments):
+        if lo!=a:segment['leftType']='DropLine'
+        if hi!=b:segment['rightType']='DropLine'
+    return [tuple(row) for row in aligned]
+
+def _box_peak(rows, segments, x, sig, net, edit, fractions, window, offset):
+    i=edit['index']
+    if type(i)!=int or not 0<=i<=len(rows):
+        raise ValueError('Invalid peak index')
+    first=rows[i-1][1] if i else 0
+    last=rows[i][0] if i<len(rows) else len(x)-1
+    if window:
+        first=max(first,_nearest(x,window[0]))
+        last=min(last,_nearest(x,window[1]))
+    tip=_float(edit['value'])
+    k=_nearest(x,tip)
+    if not first<k<last or net[k]<=0:
+        raise ValueError('No peak tip in this box.')
+    a=max(first,min(k,bisect_left(x,tip-_float(edit['before']))))
+    b=min(last,max(k,bisect_right(x,tip+_float(edit['after']))-1))
+    ceiling=max(float(sig[k]),_float(edit['ceiling']))
+    # A higher summit outside the box must not take over the integration.
+    for direction,arm in ((-1,sig[first:k+1][::-1]),(1,sig[k:last+1])):
+        higher=arm>ceiling
+        if higher.any():
+            cut=k+direction*int(arm[:int(higher.argmax())].argmin())
+            if direction<0:first=cut
+            else:last=cut
+    a,b=max(a,first),min(b,last)
+    # One envelope across the box. Only the outer flanks use a sustained crossing.
+    level=float(net[k])/5
+    def edge(arm):
+        above=arm>=level
+        below=~above
+        if len(above)>=3:
+            outside=below[:-2]&below[1:-1]&below[2:]
+            end=int(outside.argmax())
+            if outside[end]:above=above[:end]
+        return len(above)-1-int(above[::-1].argmax()) if above.any() else 0
+    left=a+int((net[a:k+1]>=level).argmax())
+    right=b-int((net[k:b+1][::-1]>=level).argmax())
+    left-=edge(net[first:left+1][::-1])
+    right+=edge(net[right:last+1])
+    if left>=k or right<=k:
+        raise ValueError('No peak tip in this box.')
+    segment=dict(leftType='DropLine',rightType='DropLine')
+    row=(left,right,True)
+    if edit.get('align') is True:
+        row=_align_detected(x,net,[row],[segment],fractions,(x[first],x[last]),offset)[0]
+    rows.insert(i,row)
+    segments.insert(i,segment)
+    return dict(kind='find',index=i,before=len(rows)-1,after=len(rows),target=tip,requested=tip,snap=bool(edit.get('align')))
+
 def desktop_preference(unit,first=None,offset=0.):
     shift=_single(_float(offset))
     first=None if first is None else _single(_float(first)-shift)
@@ -259,7 +360,7 @@ def analyze(x,y,*,mode='morph',width=10,top=3,start=None,end=None,baseline=None,
             ranges=None,fractions=None,snap=False,unit='mL',path_mm=None,extinction=None,
             negative=True,column=None,conductivity=None,offset=0,edit=None,peak_window=None,
             skim=None,segments=None,normalize_mm=None,timeout=20,reuse_id=None,base_columns=None,
-            asymmetry_level=10,resolution_algorithm="Algorithm3",skim_state=None,point_window=None,preference=None,compact_uv=False,_source=None,_packed=False):
+            asymmetry_level=10,resolution_algorithm="Algorithm3",skim_state=None,point_window=None,preference=None,compact_uv=False,auto_snap=False,_source=None,_packed=False):
     if mode not in ('morph','zero','provided','classic') or unit not in ('mL','min'):
         raise ValueError('未知基线或坐标单位。')
     width=_float(width)
@@ -344,6 +445,8 @@ def analyze(x,y,*,mode='morph',width=10,top=3,start=None,end=None,baseline=None,
         limits,count=detect_all(xx,search,reference,top=0 if skim else top,negative=negative,fractions=fr,
                                 snap=snap,peak_window=None if skim else peak_window,borders=None if skim else segments,
                                 preference=None if skim else preference,offset=offset,compact_uv=compact)
+        if auto_snap and not snap and not skim:
+            limits=_align_detected(xx,net,limits,segments,fr,peak_window,offset)
         if skim is not None:
             limits,segments=auto_skim(search,reference,limits,skim,dx=dx)
             if peak_window:
@@ -370,7 +473,9 @@ def analyze(x,y,*,mode='morph',width=10,top=3,start=None,end=None,baseline=None,
             elif len(segments)!=len(limits) or not all(isinstance(z,dict) for z in segments):
                 raise ValueError("峰界类型与当前峰表不匹配。")
             else:segments=[dict(z) for z in segments]
-        if edit and not skim:
+        if edit and not skim and edit['kind']=='find':
+            effect=_box_peak(limits,segments,xx,sig,net,edit,fr,peak_window,offset)
+        elif edit and not skim:
             effect=_edit(limits,xx,net,edit,snap,fr,peak_window)
             u=effect["index"]
             if edit["kind"]=="split":
